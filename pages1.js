@@ -257,6 +257,7 @@ function modalTx(t = null, tipo0 = 'despesa', base = null) {
         f.dispatchEvent(new Event('txsync'));
       });
       if (L !== 'classico') ligarLayoutTx(f, L, b);
+      if (t) caixaParcelas(f, t);
       atualiza();
       if (!t) ligarSugestoes(f, atualiza);
       if (!t && !(L !== 'classico' && matchMedia('(hover:none)').matches)) f.descricao.focus();
@@ -273,7 +274,7 @@ function modalTx(t = null, tipo0 = 'despesa', base = null) {
         pago: f.pago.value === '1', observacao: f.observacao.value.trim() || null, tags: lerTags(f.tags.value)
       };
       if (tp === 'transferencia' && (!reg.conta_destino_id || reg.conta_destino_id === reg.conta_id)) { toast('Escolha contas de origem e destino diferentes.', true); return false; }
-      if (t) await upd('transacoes', t.id, reg);
+      if (t) { if (f._serie) { if (await salvarSerie(f, t, reg) === false) return false; } else await upd('transacoes', t.id, reg); }
       else {
         const modo = f.modo.value, n = Math.min(120, Math.max(2, parseInt(f.n.value) || 2));
         if (modo) {
@@ -774,4 +775,74 @@ function previaTx(f) {
       <b class="cp-v">${tp === 'transferencia' ? '' : tp === 'receita' ? '+' : '−'}${fmt(v)}</b></div>
     <div class="rot-tx">Impacto</div><div class="imp-tx">${linhas.map(([a, b2, c]) => `<div><span>${a}</span><b class="${c}">${b2}</b></div>`).join('') || '<small>Escolha a conta para ver o impacto.</small>'}${orc}</div>
     ${parecidos.length ? `<div class="rot-tx">Lançamentos parecidos</div><div class="imp-tx">${parecidos.map(x => `<div><span>${dataBR(x.data).slice(0, 5)} · ${esc(x.descricao)}</span><b>${fmt(x.valor)}</b></div>`).join('')}</div>` : ''}`;
+}
+
+
+/* =====================================================================
+   COMPRA PARCELADA — ver e editar o total e todas as parcelas
+   As parcelas são reconhecidas pela descrição "Nome (i/n)", mesma conta,
+   mesmo tipo e o mesmo mês de início.
+   ===================================================================== */
+const RE_PARC = /\((\d+)\/(\d+)\)\s*$/;
+function serieParcelas(t) {
+  const m = String(t.descricao || '').match(RE_PARC); if (!m) return null;
+  const n = +m[2], base = norm(semParcela(t.descricao)), ini = somaMeses(t.data, -(+m[1] - 1)).slice(0, 7);
+  const vistos = new Set(), l = [];
+  S.tx.forEach(x => {
+    const mm = String(x.descricao || '').match(RE_PARC);
+    if (!mm || +mm[2] !== n || x.tipo !== t.tipo || x.conta_id !== t.conta_id || norm(semParcela(x.descricao)) !== base) return;
+    if (somaMeses(x.data, -(+mm[1] - 1)).slice(0, 7) !== ini || vistos.has(+mm[1])) return;
+    vistos.add(+mm[1]); l.push({ i: +mm[1], t: x });
+  });
+  l.sort((a, b2) => a.i - b2.i);
+  return l.length > 1 ? { i: +m[1], n, l } : null;
+}
+function caixaParcelas(f, t) {
+  const sr = serieParcelas(t); if (!sr) return;
+  f._serie = sr;
+  const tot = soma(sr.l, x => +x.t.valor), pagas = sr.l.filter(x => x.t.pago), resta = soma(sr.l.filter(x => !x.t.pago), x => +x.t.valor);
+  const prox = sr.l.find(x => !x.t.pago);
+  const box = document.createElement('div'); box.className = 'serie-box';
+  box.innerHTML = `<div class="sb-cab">${ic('cartao', 16)}<b>Compra parcelada</b><span>parcela ${sr.i} de ${sr.n}${sr.l.length < sr.n ? ` · ${sr.l.length} encontradas` : ''}</span></div>
+    <div class="sb-linha">
+      <label class="sb-total"><small>Valor total da compra</small><span class="moeda">R$</span><input name="serie_total" inputmode="decimal" value="${tot.toFixed(2).replace('.', ',')}" data-orig="${tot.toFixed(2)}" autocomplete="off"></label>
+      <div class="sb-info"><div><span>Pagas</span><b>${pagas.length} de ${sr.l.length} · ${fmt(soma(pagas, x => +x.t.valor))}</b></div><div><span>Falta pagar</span><b>${fmt(resta)}</b></div>${prox ? `<div><span>Próxima</span><b>${dataBR(prox.t.data)} · ${fmt(prox.t.valor)}</b></div>` : ''}</div>
+    </div>
+    <div class="sb-barra"><i style="width:${tot ? (tot - resta) / tot * 100 : 0}%"></i></div>
+    <label class="chk sb-chk"><input type="checkbox" name="serie_todas" checked> Aplicar descrição, categoria, conta, pessoa e tags a todas as parcelas</label>
+    <small class="sb-nota">Mudando o total, as parcelas que ainda não foram pagas são recalculadas em partes iguais. As já pagas não mudam.</small>
+    <details class="sb-lista"><summary>Ver as ${sr.l.length} parcelas</summary><div>${sr.l.map(x => `<div class="${x.t.id === t.id ? 'atual' : ''}"><span>${x.i}/${sr.n}</span><span>${dataBR(x.t.data)}</span><b>${fmt(x.t.valor)}</b><em class="${x.t.pago ? 'ok' : ''}">${x.t.pago ? 'Paga' : 'Pendente'}</em></div>`).join('')}</div></details>`;
+  const ancora = f.querySelector('.txA-topo, .txB-topo, .txC-tipos, .tipo3');
+  if (ancora) ancora.after(box); else f.prepend(box);
+  const inp = box.querySelector('[name=serie_total]');
+  inp.addEventListener('focus', () => inp.select());
+  // mudar o valor desta parcela atualiza o total mostrado
+  f.valor.addEventListener('input', () => {
+    if (inp.dataset.mexeu) return;
+    const v = parseNum(f.valor.value); if (!(v >= 0)) return;
+    inp.value = (tot - +t.valor + v).toFixed(2).replace('.', ',');
+  });
+  inp.addEventListener('input', () => { inp.dataset.mexeu = '1'; });
+}
+async function salvarSerie(f, t, reg) {
+  const sr = f._serie, todas = f.serie_todas?.checked;
+  const inp = f.serie_total, novoTot = Math.round((parseNum(inp.value) || 0) * 100) / 100, mexeuTotal = !!inp.dataset.mexeu && Math.abs(novoTot - +inp.dataset.orig) >= .005;
+  const base = semParcela(reg.descricao);
+  const patches = new Map(sr.l.map(x => [x.t.id, {}]));
+  // esta parcela recebe tudo o que foi editado
+  patches.set(t.id, { ...reg, descricao: `${base} (${sr.i}/${sr.n})` });
+  if (todas) sr.l.forEach(x => { if (x.t.id === t.id) return; Object.assign(patches.get(x.t.id), { descricao: `${base} (${x.i}/${sr.n})`, categoria_id: reg.categoria_id, conta_id: reg.conta_id, pessoa_id: reg.pessoa_id, tags: reg.tags }); });
+  if (mexeuTotal) {
+    if (!(novoTot > 0)) { toast('Informe um valor total maior que zero.', true); return false; }
+    const pago = x => x.t.id === t.id ? reg.pago : x.t.pago;
+    const abertas = sr.l.filter(x => !pago(x)), jaPago = soma(sr.l.filter(pago), x => x.t.id === t.id ? reg.valor : +x.t.valor);
+    if (!abertas.length) { toast('Todas as parcelas já estão pagas — edite o valor de cada uma.', true); return false; }
+    const resto = Math.round((novoTot - jaPago) * 100) / 100;
+    if (resto <= 0) { toast(`O total precisa ser maior que o já pago (${fmt(jaPago)}).`, true); return false; }
+    const parc = Math.floor(resto * 100 / abertas.length) / 100, prim = Math.round((resto - parc * (abertas.length - 1)) * 100) / 100;
+    abertas.forEach((x, k) => { patches.get(x.t.id).valor = k === 0 ? prim : parc; });
+  }
+  let n = 0;
+  for (const [id, p] of patches) if (Object.keys(p).length) { await upd('transacoes', id, p); n++; }
+  if (n > 1) setTimeout(() => toast(`${n} parcelas atualizadas.`), 400);
 }

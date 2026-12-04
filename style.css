@@ -1034,3 +1034,24 @@ body.claro .marca sup{color:#c98a0b}
 .mo-it:has(input:not(:checked)){color:var(--sub);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
 .mo-it.fixo{cursor:default;padding-left:2.2rem;color:var(--sub)}
 .mo-it.fixo i{font-style:normal;font-size:.7rem;margin-left:auto;padding:.05rem .4rem;border-radius:6px;background:var(--card2)}
+
+/* ===== compra parcelada (editar) ===== */
+.serie-box{margin:.9rem 0;padding:.9rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--pri) 40%,var(--borda));background:color-mix(in srgb,var(--pri) 6%,var(--card2));display:flex;flex-direction:column;gap:.7rem}
+.sb-cab{display:flex;align-items:center;gap:.5rem;font-size:.9rem}.sb-cab svg{width:16px;height:16px;color:var(--pri)}.sb-cab span{margin-left:auto;color:var(--sub);font-size:.8rem}
+.sb-linha{display:flex;gap:1rem;flex-wrap:wrap;align-items:stretch}
+.sb-total{flex:1 1 180px;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem;padding:.6rem .8rem;border-radius:12px;border:1px solid var(--borda);background:var(--card)}
+.sb-total small{flex-basis:100%;color:var(--sub);font-size:.72rem}
+.sb-total .moeda{color:var(--sub);font-weight:700}
+.sb-total input{flex:1;min-width:0;border:none;background:transparent;padding:0;font-size:1.35rem;font-weight:800;color:var(--txt)}
+.sb-total:focus-within{border-color:var(--pri)}
+.sb-info{flex:1 1 200px;display:flex;flex-direction:column;justify-content:center;gap:.3rem;font-size:.8rem}
+.sb-info>div{display:flex;justify-content:space-between;gap:.6rem}.sb-info span{color:var(--sub)}
+.sb-barra{height:6px;border-radius:99px;background:var(--card3);overflow:hidden}.sb-barra i{display:block;height:100%;background:var(--verde);border-radius:99px}
+.sb-chk{font-size:.82rem;margin:0}
+.sb-nota{color:var(--sub);font-size:.74rem;margin-top:-.3rem}
+.sb-lista summary{cursor:pointer;font-size:.8rem;color:var(--pri)}
+.sb-lista>div{margin-top:.5rem;max-height:200px;overflow:auto;border:1px solid var(--borda);border-radius:10px}
+.sb-lista>div>div{display:grid;grid-template-columns:3rem 1fr auto 4.6rem;gap:.6rem;padding:.4rem .7rem;font-size:.8rem;align-items:center}
+.sb-lista>div>div+div{border-top:1px solid var(--borda)}
+.sb-lista>div>div.atual{background:color-mix(in srgb,var(--pri) 10%,transparent);font-weight:600}
+.sb-lista em{font-style:normal;font-size:.72rem;color:var(--amar);text-align:right}.sb-lista em.ok{color:var(--verde)}
