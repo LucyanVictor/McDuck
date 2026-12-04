@@ -1055,3 +1055,4 @@ body.claro .marca sup{color:#c98a0b}
 .sb-lista>div>div+div{border-top:1px solid var(--borda)}
 .sb-lista>div>div.atual{background:color-mix(in srgb,var(--pri) 10%,transparent);font-weight:600}
 .sb-lista em{font-style:normal;font-size:.72rem;color:var(--amar);text-align:right}.sb-lista em.ok{color:var(--verde)}
+.sb-acoes{display:flex;flex-wrap:wrap;gap:.45rem}

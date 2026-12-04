@@ -811,6 +811,7 @@ function caixaParcelas(f, t) {
     <div class="sb-barra"><i style="width:${tot ? (tot - resta) / tot * 100 : 0}%"></i></div>
     <label class="chk sb-chk"><input type="checkbox" name="serie_todas" checked> Aplicar descrição, categoria, conta, pessoa e tags a todas as parcelas</label>
     <small class="sb-nota">Mudando o total, as parcelas que ainda não foram pagas são recalculadas em partes iguais. As já pagas não mudam.</small>
+    <div class="sb-acoes"><button type="button" class="btn mini perigo" data-a="delSerie">${ic('lixo', 13)} Excluir todas as ${sr.l.length} parcelas</button>${sr.l.some(x => x.t.pago) && sr.l.some(x => !x.t.pago) ? `<button type="button" class="btn mini perigo" data-a="delSerie" data-so="pend">${ic('lixo', 13)} Excluir só as pendentes (${sr.l.filter(x => !x.t.pago).length})</button>` : ''}</div>
     <details class="sb-lista"><summary>Ver as ${sr.l.length} parcelas</summary><div>${sr.l.map(x => `<div class="${x.t.id === t.id ? 'atual' : ''}"><span>${x.i}/${sr.n}</span><span>${dataBR(x.t.data)}</span><b>${fmt(x.t.valor)}</b><em class="${x.t.pago ? 'ok' : ''}">${x.t.pago ? 'Paga' : 'Pendente'}</em></div>`).join('')}</div></details>`;
   const ancora = f.querySelector('.txA-topo, .txB-topo, .txC-tipos, .tipo3');
   if (ancora) ancora.after(box); else f.prepend(box);
@@ -846,3 +847,11 @@ async function salvarSerie(f, t, reg) {
   for (const [id, p] of patches) if (Object.keys(p).length) { await upd('transacoes', id, p); n++; }
   if (n > 1) setTimeout(() => toast(`${n} parcelas atualizadas.`), 400);
 }
+
+A.delSerie = async el => {
+  const sr = $('#mform')?._serie; if (!sr) return;
+  const so = el.dataset.so === 'pend', alvo = so ? sr.l.filter(x => !x.t.pago) : sr.l, nome = semParcela(sr.l[0].t.descricao);
+  if (!confirm(`Excluir ${so ? 'as ' + alvo.length + ' parcelas pendentes' : 'todas as ' + alvo.length + ' parcelas'} de "${nome}" (${fmt(soma(alvo, x => +x.t.valor))})?\n\nIsso não pode ser desfeito.`)) return;
+  await delIn('transacoes', alvo.map(x => x.t.id)); $('#modal').close();
+  toast(`${alvo.length} parcelas excluídas.`); recarregar();
+};
