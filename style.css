@@ -1056,3 +1056,18 @@ body.claro .marca sup{color:#c98a0b}
 .sb-lista>div>div.atual{background:color-mix(in srgb,var(--pri) 10%,transparent);font-weight:600}
 .sb-lista em{font-style:normal;font-size:.72rem;color:var(--amar);text-align:right}.sb-lista em.ok{color:var(--verde)}
 .sb-acoes{display:flex;flex-wrap:wrap;gap:.45rem}
+
+/* ===== Parcelados ===== */
+.parc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:.9rem}
+.parc-card{background:var(--card);border:1px solid var(--borda);border-radius:18px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.75rem;cursor:pointer;transition:border-color .15s,transform .15s;animation:sobe .5s cubic-bezier(.2,.7,.2,1) both}
+.parc-card:hover{border-color:var(--borda2);transform:translateY(-2px)}
+.parc-card.quitada{opacity:.7}
+.pc-topo{display:flex;align-items:center;gap:.75rem}
+.pc-topo .tile{width:40px;height:40px;border-radius:12px}
+.pc-nome{flex:1;min-width:0}.pc-nome b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc-nome small{color:var(--sub);font-size:.76rem}
+.pc-parc{text-align:right;white-space:nowrap}.pc-parc b{display:block;font-size:.95rem}.pc-parc small{color:var(--sub);font-size:.74rem}
+.pc-barra{height:7px;border-radius:99px;background:var(--card3);overflow:hidden}
+.pc-barra i{display:block;height:100%;border-radius:99px;background:var(--verde);transform-origin:left;animation:enche 1s cubic-bezier(.2,.8,.2,1) both}
+.pc-rodape{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.78rem;color:var(--sub)}.pc-rodape b{color:var(--txt)}
+.pc-ok{color:var(--verde);display:inline-flex;align-items:center;gap:.3rem}
+@media (max-width:860px){.parc-grade{grid-template-columns:1fr}}

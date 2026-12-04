@@ -121,6 +121,7 @@ const IC = {
   usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
   cartoes: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/>',
+  parcelados: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/><path d="M6 15h2M10 15h2M14 15h2"/>',
   cartao: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/>',
   pendencias: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   tags: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
@@ -401,10 +402,10 @@ const ROTAS = {
   cartoes: ['Cartões', 'pgCartoes'], pendencias: ['Contas a pagar', 'pgPendencias'], tags: ['Tags', 'pgTags'], ajustes: ['Ajustes', 'pgAjustes'],
   inicio: ['Início', 'pgInicio'], transacoes: ['Transações', 'pgTransacoes'], contas: ['Contas', 'pgContas'], importar: ['Importar', 'pgImportar'],
   relatorios: ['Relatórios', 'pgRelatorios'], patrimonio: ['Patrimônio', 'pgPatrimonio'],
-  orcamentos: ['Orçamentos', 'pgOrcamentos'], metas: ['Metas', 'pgMetas'], recorrentes: ['Recorrentes', 'pgRecorrentes'],
+  orcamentos: ['Orçamentos', 'pgOrcamentos'], metas: ['Metas', 'pgMetas'], recorrentes: ['Recorrentes', 'pgRecorrentes'], parcelados: ['Parcelados', 'pgParcelados'],
   categorias: ['Categorias', 'pgCategorias'], pessoas: ['Pessoas', 'pgPessoas'], grupos: ['Grupos', 'pgGrupos'], regras: ['Regras', 'pgRegras']
 };
-const MENU = [['Dia a dia', ['transacoes', 'pendencias', 'cartoes', 'contas']], ['Planejamento', ['orcamentos', 'metas', 'recorrentes']], ['Análise', ['relatorios', 'patrimonio', 'tags']], ['Configuração', ['categorias', 'pessoas', 'grupos', 'regras', 'importar', 'ajustes']]];
+const MENU = [['Dia a dia', ['transacoes', 'pendencias', 'cartoes', 'contas']], ['Planejamento', ['orcamentos', 'metas', 'recorrentes', 'parcelados']], ['Análise', ['relatorios', 'patrimonio', 'tags']], ['Configuração', ['categorias', 'pessoas', 'grupos', 'regras', 'importar', 'ajustes']]];
 const nomeUsuario = () => S.user?.user_metadata?.nome || (S.user?.email || '').split('@')[0];
 
 function renderSide() {

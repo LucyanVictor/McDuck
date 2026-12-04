@@ -699,3 +699,57 @@ function blocoIcones() {
     <div class="ajuste"><div class="tx"><b>Voltar ao padrão</b><small>Remove todos os ícones enviados</small></div><button class="btn perigo" data-a="icLimpar">${ic('lixo', 15)} Remover todos</button></div>` : ''}
   </div>`;
 }
+
+
+/* =====================================================================
+   PARCELADOS — todas as compras parceladas
+   ===================================================================== */
+function comprasParceladas() {
+  const g = new Map();
+  txVis().forEach(t => {
+    const m = String(t.descricao || '').match(RE_PARC); if (!m) return;
+    const i = +m[1], n = +m[2], base = semParcela(t.descricao).trim();
+    const k = [t.tipo, t.conta_id, norm(base), n, somaMeses(t.data, -(i - 1)).slice(0, 7)].join('|');
+    if (!g.has(k)) g.set(k, { base, n, tipo: t.tipo, conta_id: t.conta_id, l: [] });
+    const o = g.get(k); if (!o.l.some(x => x.i === i)) o.l.push({ i, t });
+  });
+  return [...g.values()].filter(o => o.l.length > 1).map(o => {
+    o.l.sort((a, b) => a.i - b.i);
+    const pagas = o.l.filter(x => x.t.pago), abertas = o.l.filter(x => !x.t.pago);
+    const ult = o.l[o.l.length - 1].t, cat = S.mCat.get(o.l.find(x => x.t.categoria_id)?.t.categoria_id);
+    return { ...o, cat, total: soma(o.l, x => +x.t.valor), pago: soma(pagas, x => +x.t.valor), falta: soma(abertas, x => +x.t.valor),
+      nPagas: pagas.length, prox: abertas[0]?.t, fim: ult.data, inicio: o.l[0].t.data, parcela: +(abertas[0] || o.l[o.l.length - 1]).t.valor, quitada: !abertas.length };
+  });
+}
+S.parcVista = S.parcVista || 'abertas';
+function pgParcelados(el) {
+  const todas = comprasParceladas(), h = hoje(), ym = h.slice(0, 7);
+  const abertas = todas.filter(c => !c.quitada), quitadas = todas.filter(c => c.quitada);
+  const lista = (S.parcVista === 'quitadas' ? quitadas : S.parcVista === 'todas' ? todas : abertas)
+    .sort((a, b) => (a.quitada - b.quitada) || (a.prox?.data || a.fim).localeCompare(b.prox?.data || b.fim));
+  const noMes = soma(abertas.flatMap(c => c.l.filter(x => !x.t.pago && x.t.data.startsWith(ym))), x => +x.t.valor);
+  const meses = Array.from({ length: 12 }, (_, i) => somaMeses(ym + '-01', i).slice(0, 7));
+  const porMes = meses.map(m => soma(abertas.flatMap(c => c.l.filter(x => !x.t.pago && x.t.data.startsWith(m))), x => +x.t.valor));
+  const ultimoFim = abertas.reduce((m, c) => c.fim > m ? c.fim : m, '');
+  const seg = `<div class="seg">${[['abertas', `Em andamento (${abertas.length})`], ['quitadas', `Quitadas (${quitadas.length})`], ['todas', 'Todas']].map(([v, n]) => `<button class="${S.parcVista === v ? 'on' : ''}" data-a="parcVista" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const card = c => {
+    const co = S.mC.get(c.conta_id), pct2 = c.total ? c.pago / c.total : 0;
+    const alvo = c.prox || c.l[c.l.length - 1].t;
+    return `<div class="parc-card clic ${c.quitada ? 'quitada' : ''}" data-a="editTx" data-id="${alvo.id}">
+      <div class="pc-topo">${c.cat ? tile(c.cat.icone, c.cat.cor) : tile('?', '#64748b')}<div class="pc-nome"><b>${esc(c.base)}</b><small>${esc(co?.nome || '—')}${c.cat ? ' · ' + esc(c.cat.nome) : ''}</small></div>
+        <div class="pc-parc"><b>${c.n}× ${fmt(c.parcela)}</b><small>total ${fmt(c.total)}</small></div></div>
+      <div class="pc-barra"><i style="width:${pct2 * 100}%"></i></div>
+      <div class="pc-rodape"><span><b>${c.nPagas}</b> de ${c.n} pagas</span>
+        ${c.quitada ? `<span class="pc-ok">${ic('check', 13)} Quitada em ${dataBR(c.fim)}</span>` : `<span>Falta <b>${fmt(c.falta)}</b></span><span>Próxima <b class="${c.prox.data < h ? 'neg' : ''}">${dataBR(c.prox.data)}</b></span><span>Termina <b>${MESES_C[+c.fim.slice(5, 7) - 1]}/${c.fim.slice(2, 4)}</b></span>`}</div></div>`;
+  };
+  el.innerHTML = cab('Parcelados', 'Planejamento', seg) + `
+    <div class="card mb"><div class="kpis" style="border:none;margin:0;padding:0">
+      <div><div class="lbl-k">Compras em andamento</div><div class="val-m">${abertas.length}</div></div>
+      <div><div class="lbl-k">Falta pagar</div><div class="val-m neg">${fmtN(soma(abertas, c => c.falta))}</div></div>
+      <div><div class="lbl-k">Parcelas em ${MESES[+ym.slice(5) - 1].toLowerCase()}</div><div class="val-m">${fmtN(noMes)}</div></div>
+      <div><div class="lbl-k">Livre de parcelas em</div><div class="val-m">${ultimoFim ? `${MESES_C[+ultimoFim.slice(5, 7) - 1]}/${ultimoFim.slice(0, 4)}` : '—'}</div></div></div></div>
+    ${abertas.length ? `<div class="card mb"><div class="graf-cab"><h2>Quanto as parcelas pesam nos próximos meses</h2><small>só o que ainda não foi pago</small></div>
+      ${grafBarras({ labels: meses.map(mesCurto), series: [{ nome: 'Parcelas', cor: PAL.desp, valores: porMes }], h: 220 })}</div>` : ''}
+    ${lista.length ? `<div class="parc-grade">${lista.map(card).join('')}</div>` : `<div class="card">${vazio(S.parcVista === 'quitadas' ? 'Nenhuma compra parcelada quitada ainda.' : 'Nenhuma compra parcelada. Ao lançar uma despesa, escolha “Parcelar” em Repetir.')}</div>`}`;
+}
+A.parcVista = el => { S.parcVista = el.dataset.v; render(); };
