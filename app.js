@@ -21,7 +21,7 @@
     if (u && S.user?.id === u.id) { S.user = u; return; }
     S.user = u;
     if (!u) { mostrar('tela-login'); return; }
-    const pf = u.user_metadata?.prefs; if (pf) { if (pf.tema) S.tema = pf.tema; if (pf.acento) S.acento = pf.acento; if (pf.inicial) S.inicial = pf.inicial; if (pf.estiloIcone) S.estiloIcone = pf.estiloIcone; if (pf.coresGraf) S.coresGraf = pf.coresGraf; if (pf.layoutTx) S.layoutTx = pf.layoutTx; if (Array.isArray(pf.layout)) { S.layout = pf.layout; ls.set('layoutInicio', pf.layout); } ls.set('tema', S.tema); ls.set('acento', S.acento); ls.set('inicial', S.inicial); }
+    const pf = u.user_metadata?.prefs; if (pf) { if (pf.tema) S.tema = pf.tema; if (pf.acento) S.acento = pf.acento; if (pf.inicial) S.inicial = pf.inicial; if (pf.estiloIcone) S.estiloIcone = pf.estiloIcone; if (pf.coresGraf) S.coresGraf = pf.coresGraf; if (pf.layoutTx) S.layoutTx = pf.layoutTx; if (Array.isArray(pf.menuOculto)) S.menuOculto = pf.menuOculto; if (Array.isArray(pf.layout)) { S.layout = pf.layout; ls.set('layoutInicio', pf.layout); } ls.set('tema', S.tema); ls.set('acento', S.acento); ls.set('inicial', S.inicial); }
     if (carregando) return; carregando = true;
     mostrar('app');
     const mc = icone('carregando');

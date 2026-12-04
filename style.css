@@ -1018,3 +1018,19 @@ body.claro .marca sup{color:#c98a0b}
 .txC-form .tx-valor input{min-width:0}
 #modal.tx-A .mbody>.txA-topo{max-width:none}
 .tx-valor input{text-align:left}
+
+.resumo-linha .sp{flex:1}
+.saldo-col{color:var(--sub);font-weight:600;white-space:nowrap;border-left:1px solid var(--borda)}
+.saldo-col.neg{color:var(--verm)}
+
+/* ===== Ajustes: menu lateral ===== */
+.menu-opc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem 1.4rem;padding:.3rem 1.2rem 1.2rem}
+.mo-grupo{display:flex;flex-direction:column;gap:.2rem}
+.mo-grupo>small{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin-bottom:.25rem}
+.mo-it{display:flex;align-items:center;gap:.55rem;padding:.42rem .55rem;border-radius:9px;font-size:.86rem;cursor:pointer;margin:0;color:var(--txt)}
+.mo-it:hover{background:var(--card2)}
+.mo-it input{width:16px;height:16px;margin:0;accent-color:var(--pri)}
+.mo-it svg{width:16px;height:16px;color:var(--sub)}
+.mo-it:has(input:not(:checked)){color:var(--sub);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
+.mo-it.fixo{cursor:default;padding-left:2.2rem;color:var(--sub)}
+.mo-it.fixo i{font-style:normal;font-size:.7rem;margin-left:auto;padding:.05rem .4rem;border-radius:6px;background:var(--card2)}

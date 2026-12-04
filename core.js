@@ -169,7 +169,7 @@ const S = {
   user: null, contas: [], categorias: [], pessoas: [], grupos: [], tx: [], recorrentes: [],
   orcamentos: [], metas: [], patrimonio: [], patValores: [], regras: [],
   mes: hoje().slice(0, 7), grupo: ls.get('grupo', ''), ocultar: ls.get('ocultar', false),
-  rota: 'inicio', sideMais: false, icones: ls.get('icones', null), estiloIcone: ls.get('estiloIcone', 'solido'), coresGraf: ls.get('coresGraf', null), layoutTx: ls.get('layoutTx', 'classico'),
+  rota: 'inicio', sideMais: false, icones: ls.get('icones', null), estiloIcone: ls.get('estiloIcone', 'solido'), coresGraf: ls.get('coresGraf', null), layoutTx: ls.get('layoutTx', 'classico'), menuOculto: ls.get('menuOculto', []),
   tema: ls.get('tema', 'oceano'), acento: ls.get('acento', '#3b82f6'), inicial: ls.get('inicial', 'inicio'), perfil: ls.get('perfil', ''),
   f: { busca: '', tipo: '', conta: '', categoria: '', pessoa: '', status: '', min: '', max: '', tag: '' },
   txView: 'lista', txDia: null, txSel: new Set(), txOrd: { c: 'data', d: -1 }, txFiltros: false,
@@ -420,7 +420,7 @@ function renderSide() {
     <div class="s-busca" data-a="busca">${ic('busca', 15)} Buscar em tudo… <kbd>Ctrl K</kbd></div>
     <div class="s-scroll">
       <button class="s-item ${S.rota === 'inicio' ? 'ativo' : ''}" data-a="ir" data-r="inicio">${ic('inicio')}<span>Início</span></button>
-      ${MENU.map(([sec, rs]) => `<div class="s-sec">${sec}</div>${rs.map(item).join('')}`).join('')}
+      ${MENU.map(([sec, rs]) => { const v = rs.filter(r => r === 'ajustes' || !(S.menuOculto || []).includes(r)); return v.length ? `<div class="s-sec">${sec}</div>${v.map(item).join('')}` : ''; }).join('')}
       <div class="s-contas-cab"><span>CONTAS</span><b class="${cls(total)}">${fmt(total)}</b></div>
       ${mostrar.map(({ c, v }) => `<button class="s-conta" data-a="verConta" data-id="${c.id}"><span><span class="n">${esc(c.nome)}</span><small>${esc(TIPOS_CONTA[c.tipo]?.nome || '')}</small></span><span class="v ${v < 0 ? 'neg' : ''}">${fmt(v)}</span></button>`).join('')}
       ${lista.length > 3 ? `<button class="lnk s-mostrar" data-a="sideMais">${S.sideMais ? 'Mostrar menos' : `Mostrar +${lista.length - 3}`}</button>` : ''}
@@ -460,9 +460,9 @@ const TEMAS = {
 const temaClaro = () => !!TEMAS[S.tema]?.claro;
 let _tPrefs;
 function salvarPrefs() {
-  ls.set('tema', S.tema); ls.set('acento', S.acento); ls.set('inicial', S.inicial); ls.set('estiloIcone', S.estiloIcone); ls.set('coresGraf', S.coresGraf); ls.set('layoutTx', S.layoutTx);
+  ls.set('tema', S.tema); ls.set('acento', S.acento); ls.set('inicial', S.inicial); ls.set('estiloIcone', S.estiloIcone); ls.set('coresGraf', S.coresGraf); ls.set('layoutTx', S.layoutTx); ls.set('menuOculto', S.menuOculto);
   clearTimeout(_tPrefs);
-  _tPrefs = setTimeout(() => { if (sb && S.user) sb.auth.updateUser({ data: { prefs: { tema: S.tema, acento: S.acento, inicial: S.inicial, estiloIcone: S.estiloIcone, coresGraf: S.coresGraf || null, layoutTx: S.layoutTx, layout: S.layout || null } } }).catch(() => { }); }, 800);
+  _tPrefs = setTimeout(() => { if (sb && S.user) sb.auth.updateUser({ data: { prefs: { tema: S.tema, acento: S.acento, inicial: S.inicial, estiloIcone: S.estiloIcone, coresGraf: S.coresGraf || null, layoutTx: S.layoutTx, menuOculto: S.menuOculto || [], layout: S.layout || null } } }).catch(() => { }); }, 800);
 }
 function aplicarTema() {
   aplicarPaleta();

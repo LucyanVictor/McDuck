@@ -101,10 +101,19 @@ function renderTxCorpo() {
   if (S.txView === 'cal') { box.innerHTML = h + calendarioTx(); return; }
   if (!lista.length) { box.innerHTML = h + `<div class="card">${vazio('Nenhuma transação encontrada ' + (S.txPer ? 'neste período' : 'neste mês') + '. <button class="lnk" data-a="novaTx">Adicionar transação</button>')}</div>`; return; }
   const cols = S.cols, todos = lista.every(t => S.txSel.has(t.id));
+  // saldo acumulado das contas visíveis depois de cada lançamento pago
+  const idsS = S.f.conta ? new Set([S.f.conta]) : ids, pos = new Map(lista.map((t, i) => [t.id, i]));
+  const ordem = S.tx.filter(t => t.pago && (idsS.has(t.conta_id) || idsS.has(t.conta_destino_id))).map((t, i) => [t, i]).sort((a, b2) => a[0].data.localeCompare(b2[0].data) || ((pos.get(b2[0].id) ?? -1) - (pos.get(a[0].id) ?? -1)) || a[1] - b2[1]);
+  let acc = soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial); const saldoApos = new Map();
+  for (const [t] of ordem) { acc += sinalTx(t, idsS) || 0; saldoApos.set(t.id, acc); }
+  const datasL = lista.map(t => t.data).sort(), iniP = datasL[0], fimP = datasL[datasL.length - 1];
+  const sAntes = ordem.filter(([t]) => t.data < iniP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));
+  const sFim = ordem.filter(([t]) => t.data <= fimP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));
+  h = h.replace('</div>', `<span class="sp"></span><span>Saldo inicial<b class="${sAntes < 0 ? 'neg' : ''}">${fmt(sAntes)}</b></span><span>Saldo final<b class="${sFim < 0 ? 'neg' : ''}">${fmt(sFim)}</b></span></div>`);
   const seta = c => S.txOrd.c === c ? (S.txOrd.d < 0 ? ' ↓' : ' ↑') : '';
   const linha = t => {
     const c = S.mCat.get(t.categoria_id), isT = t.tipo === 'transferencia', co = S.mC.get(t.conta_id), cd = S.mC.get(t.conta_destino_id), p = S.mP.get(t.pessoa_id);
-    const v = isT ? (filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
+    const v = isT ? (S.f.conta ? sinalTx(t, new Set([S.f.conta])) : filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
     const icone = isT ? tile('⇄', '#2563eb', 'sm') : c ? tile(c.icone, c.cor, 'sm') : tile('?', '#3f3f4a', 'sm');
     return `<tr class="clic ${S.txSel.has(t.id) ? 'sel' : ''}" data-a="editTx" data-id="${t.id}">
       <td data-a="noop" style="width:36px"><input type="checkbox" data-a="selTx" data-id="${t.id}" ${S.txSel.has(t.id) ? 'checked' : ''}></td>
@@ -114,13 +123,14 @@ function renderTxCorpo() {
       ${cols.conta ? `<td class="col-opc"><span class="cel-conta">${isT ? `${esc(co?.nome || '?')} ${ic('seta', 13)} ${esc(cd?.nome || '?')}` : `${co ? `<span class="mini-tile" style="background:${esc(co.cor)};width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">${icoHtml(co.icone)}</span>` : ''}${esc(co?.nome || '—')}`}</span></td>` : ''}
       ${cols.pessoa ? `<td class="col-opc">${p ? esc(p.nome) : '<span class="semcat">—</span>'}</td>` : ''}
       ${cols.situacao ? `<td class="col-opc">${t.pago ? '<span class="badge ok">Pago</span>' : `<span class="badge ${t.data < hoje() ? 'er' : 'av'}">${t.data < hoje() ? 'Vencido' : 'Pendente'}</span>`}</td>` : ''}
-      <td class="num vl ${v == null ? 'neu' : cls(v)}">${v == null ? fmt(t.valor) : fmtS(v)}</td></tr>`;
+      <td class="num vl ${v == null ? 'neu' : cls(v)}">${v == null ? fmt(t.valor) : fmtS(v)}</td>
+      <td class="num saldo-col ${(saldoApos.get(t.id) ?? 0) < 0 ? 'neg' : ''}">${t.pago ? fmt(saldoApos.get(t.id)) : '<span class="semcat">—</span>'}</td></tr>`;
   };
   box.innerHTML = h + `<div class="card p0"><div class="tabela-wrap"><table>
     <thead><tr><th style="width:36px"><input type="checkbox" data-a="selTodos" ${todos ? 'checked' : ''}></th>
       <th class="ord" data-a="txOrd" data-k="data">Data${seta('data')}</th><th>Descrição</th>
       ${cols.categoria ? '<th class="col-opc">Categoria</th>' : ''}${cols.conta ? '<th class="col-opc">Conta</th>' : ''}${cols.pessoa ? '<th class="col-opc">Pessoa</th>' : ''}${cols.situacao ? '<th class="col-opc">Situação</th>' : ''}
-      <th class="num ord" data-a="txOrd" data-k="valor">Valor${seta('valor')}</th></tr></thead>
+      <th class="num ord" data-a="txOrd" data-k="valor">Valor${seta('valor')}</th><th class="num">Saldo</th></tr></thead>
     <tbody>${lista.map(linha).join('')}</tbody></table></div></div>`;
 }
 
