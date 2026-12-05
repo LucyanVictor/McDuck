@@ -105,7 +105,7 @@ function renderTxCorpo() {
   const idsS = S.f.conta ? new Set([S.f.conta]) : ids, pos = new Map(lista.map((t, i) => [t.id, i]));
   const ordem = S.tx.filter(t => t.pago && (idsS.has(t.conta_id) || idsS.has(t.conta_destino_id))).map((t, i) => [t, i]).sort((a, b2) => a[0].data.localeCompare(b2[0].data) || ((pos.get(b2[0].id) ?? -1) - (pos.get(a[0].id) ?? -1)) || a[1] - b2[1]);
   let acc = soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial); const saldoApos = new Map();
-  for (const [t] of ordem) { acc += sinalTx(t, idsS) || 0; saldoApos.set(t.id, acc); }
+  for (const [t] of ordem) { acc += sinalTx(t, idsS) || 0; saldoApos.set(t.id, cent(acc)); }
   const datasL = lista.map(t => t.data).sort(), iniP = datasL[0], fimP = datasL[datasL.length - 1];
   const sAntes = ordem.filter(([t]) => t.data < iniP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));
   const sFim = ordem.filter(([t]) => t.data <= fimP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));

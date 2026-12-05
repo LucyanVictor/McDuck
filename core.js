@@ -28,8 +28,10 @@ const dataBR = d => d ? d.slice(0, 10).split('-').reverse().join('/') : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const fmt = v => S.ocultar ? 'R$ ••••' : brl.format(Number(v) || 0);
-const fmtS = v => { if (S.ocultar) return 'R$ ••••'; const n = Number(v) || 0; return (n > 0 ? '+' : '') + brl.format(n); };
+// arredonda centavos e evita "-R$ 0,00" por resto de conta (ex.: -0,0000001)
+const cent = v => { const x = Number(v) || 0, n = Math.sign(x) * Math.round(Math.abs(x) * 100 + 1e-7) / 100; return n === 0 ? 0 : n; };
+const fmt = v => S.ocultar ? 'R$ ••••' : brl.format(cent(v));
+const fmtS = v => { if (S.ocultar) return 'R$ ••••'; const n = cent(v); return (n > 0 ? '+' : '') + brl.format(n); };
 function fmtK(v) {
   if (S.ocultar) return '•••';
   const a = Math.abs(v), s = v < 0 ? '-' : '';
@@ -40,7 +42,7 @@ function fmtK(v) {
 }
 const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
 const soma = (a, f = x => x) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
-const cls = v => v < 0 ? 'neg' : v > 0 ? 'pos' : '';
+const cls = v => (v = cent(v)) < 0 ? 'neg' : v > 0 ? 'pos' : '';
 function quantil(arr, q) {
   const a = arr.filter(v => v != null).sort((x, y) => x - y); if (!a.length) return null;
   const p = (a.length - 1) * q, b = Math.floor(p), r = p - b;
@@ -252,6 +254,7 @@ function saldosEm(ate = null) {
     else if (t.tipo === 'despesa') add(t.conta_id, -v);
     else { add(t.conta_id, -v); add(t.conta_destino_id, v); }
   }
+  for (const [k, v] of m) m.set(k, cent(v));
   return m;
 }
 function devedorItem(id, ate = hoje()) { let v = 0; for (const x of S.patValores) if (x.item_id === id && x.data <= ate) v = +(x.devedor || 0); return v; }
