@@ -34,6 +34,7 @@
     carregando = false;
     S.rota = location.hash.replace(/^#\/?/, '') || S.inicial || 'inicio';
     render();
+    setTimeout(backupAuto, 4000);
   }
 
   // primeiro acesso: categorias e uma conta padrão

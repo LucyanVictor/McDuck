@@ -1071,3 +1071,16 @@ body.claro .marca sup{color:#c98a0b}
 .pc-rodape{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.78rem;color:var(--sub)}.pc-rodape b{color:var(--txt)}
 .pc-ok{color:var(--verde);display:inline-flex;align-items:center;gap:.3rem}
 @media (max-width:860px){.parc-grade{grid-template-columns:1fr}}
+
+/* ---------- v5: toast com ação, backups, conferido, importação ---------- */
+#toast.acao{pointer-events:auto;display:flex;align-items:center;gap:.9rem}
+#toast.acao button{background:var(--acento);color:#fff;border:0;border-radius:7px;padding:.35rem .7rem;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.bkp-it{display:flex;align-items:center;gap:.7rem;padding:.65rem 1.1rem;border-top:1px solid var(--borda)}
+.bkp-it .cr{flex:1;min-width:0;display:flex;flex-direction:column}
+.bkp-it .cr small{color:var(--sub);font-size:.78rem}
+button.conf{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--borda2);background:transparent;color:transparent;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-right:.45rem;vertical-align:-3px;cursor:pointer;transition:.15s}
+button.conf:hover{border-color:var(--verde,#16a34a);color:var(--verde,#16a34a)}
+button.conf.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.conf-vazio{display:inline-block;width:18px;margin-right:.45rem}
+.pela-hist{display:block;color:var(--sub);font-size:.72rem;margin-top:.15rem}
+.aviso-ok{display:flex;align-items:center;gap:.4rem;font-size:.84rem;color:#16a34a;margin:0 0 .7rem}

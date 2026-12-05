@@ -494,14 +494,21 @@ function pgAjustes(el) {
     <div class="card p0 mb">
       <div class="ajuste"><div class="tx"><b>Contas da empresa</b><small>${empresas.length ? `${empresas.map(c => esc(c.nome)).join(', ')} · alterne em Tudo, Pessoal ou Empresa no topo` : 'Marque contas como “Empresa” para separar o dinheiro do negócio do dinheiro de casa.'}</small></div><button class="btn" data-a="ir" data-r="contas">Gerenciar contas</button></div>
     </div>
+    <div class="sec-tit"><span>Backups</span></div>
+    <div class="card p0 mb">
+      <div class="ajuste"><div class="tx"><b>Cópias de segurança</b><small>Uma cópia automática por semana fica guardada neste aparelho (as ${BKP_MAX_AUTO} mais recentes). Restaurar troca todos os dados pelos da cópia.</small></div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-a="bkpAgora">${ic('mais', 15)} Guardar agora</button><button class="btn" data-a="backup">${ic('download', 15)} Baixar arquivo</button>
+        <label class="btn" style="cursor:pointer">${ic('importar', 15)} Restaurar de arquivo<input type="file" accept=".json,application/json" data-c="bkpArquivo" hidden></label></div></div>
+      <div id="bkp-lista"><div class="ajuste"><small class="sub">Carregando…</small></div></div>
+    </div>
     <div class="sec-tit"><span>Aplicativo</span></div>
     <div class="card p0 mb">
       <div class="ajuste"><div class="tx"><b>Instalar no celular / computador</b><small>Abre como um app, com ícone na tela inicial. No iPhone: Safari › Compartilhar › “Adicionar à Tela de Início”.</small></div><button class="btn" data-a="instalar">${ic('download', 15)} Instalar</button></div>
-      <div class="ajuste"><div class="tx"><b>Backup completo</b><small>Todos os seus dados em um arquivo JSON</small></div><button class="btn" data-a="backup">${ic('download', 15)} Baixar</button></div>
       <div class="ajuste"><div class="tx"><b>Exportar transações</b><small>Planilha CSV (abre no Excel)</small></div><button class="btn" data-a="txCSVTudo">${ic('download', 15)} CSV</button></div>
       <div class="ajuste"><div class="tx"><b>Importar extrato</b><small>OFX ou CSV do banco</small></div><button class="btn" data-a="ir" data-r="importar">${ic('importar', 15)} Importar</button></div>
       <div class="ajuste"><div class="tx"><b>Sair</b><small>Encerra a sessão neste aparelho</small></div><button class="btn perigo" data-a="sair">${ic('sair', 15)} Sair</button></div>
     </div>`;
+  blocoBackups();
 }
 A.setEstiloIcone = el => { S.estiloIcone = el.dataset.v; salvarPrefs(); render(); };
 C.menuItem = el => { const s = new Set(S.menuOculto || []); el.checked ? s.delete(el.dataset.r) : s.add(el.dataset.r); S.menuOculto = [...s]; salvarPrefs(); renderSide(); };

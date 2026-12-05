@@ -36,7 +36,7 @@ function txFiltradas(ignorarDia = false) {
     (!f.categoria || (f.categoria === '_sem' ? !t.categoria_id && t.tipo !== 'transferencia' : t.categoria_id === f.categoria)) &&
     (!f.pessoa || t.pessoa_id === f.pessoa) &&
     (!f.tag || (t.tags || []).includes(f.tag)) &&
-    (!f.status || (f.status === 'pago') === t.pago) &&
+    (!f.status || (f.status === 'conf' ? !!t.conferido : f.status === 'nconf' ? t.pago && !t.conferido : (f.status === 'pago') === t.pago)) &&
     (f.min === '' || +t.valor >= parseNum(f.min)) &&
     (f.max === '' || +t.valor <= parseNum(f.max)) &&
     (!b || norm(`${t.descricao} ${t.observacao || ''} ${S.mCat.get(t.categoria_id)?.nome || ''} ${S.mC.get(t.conta_id)?.nome || ''} ${S.mP.get(t.pessoa_id)?.nome || ''} ${(t.tags || []).join(' ')}`).includes(b)));
@@ -76,7 +76,7 @@ function pgTransacoes(el) {
       <label>Conta<select data-c="txF" data-k="conta">${opts(S.contas, f.conta, 'Todas')}</select></label>
       <label>Categoria<select data-c="txF" data-k="categoria">${catsOpt}</select></label>
       <label>Pessoa<select data-c="txF" data-k="pessoa">${opts(S.pessoas, f.pessoa, 'Todas')}</select></label>
-      <label>Situação<select data-c="txF" data-k="status"><option value="">Todas</option>${optsObj({ pago: 'Pagas', pend: 'Pendentes' }, f.status)}</select></label>
+      <label>Situação<select data-c="txF" data-k="status"><option value="">Todas</option>${optsObj({ pago: 'Pagas', pend: 'Pendentes', conf: 'Conferidas', nconf: 'A conferir' }, f.status)}</select></label>
       <label>Valor mínimo<input data-c="txF" data-k="min" value="${esc(f.min)}" inputmode="decimal" placeholder="0,00"></label>
       <label>Valor máximo<input data-c="txF" data-k="max" value="${esc(f.max)}" inputmode="decimal" placeholder="0,00"></label>
       <div style="display:flex;align-items:flex-end"><button class="btn largo" data-a="txLimpaF">Limpar filtros</button></div></div>` : ''}
@@ -95,6 +95,7 @@ function renderTxCorpo() {
       <select id="lote-cat"><option value="">Categorizar como…</option><optgroup label="Despesas">${opts(S.categorias.filter(c => c.tipo === 'despesa'))}</optgroup><optgroup label="Receitas">${opts(S.categorias.filter(c => c.tipo === 'receita'))}</optgroup></select>
       <button class="btn mini" data-a="loteCat">Aplicar</button>
       <select id="lote-pes"><option value="">Atribuir pessoa…</option>${opts(S.pessoas)}</select><button class="btn mini" data-a="lotePes">Aplicar</button>
+      <button class="btn mini" data-a="loteConf" data-v="1">${ic('check', 13)} Conferidas</button>
       <button class="btn mini" data-a="lotePago">${ic('check', 13)} Marcar pago</button><button class="btn mini" data-a="lotePend">Marcar pendente</button>
       <button class="btn mini perigo" data-a="loteDel">${ic('lixo', 13)} Excluir</button><button class="lnk" data-a="loteLimpa">Limpar seleção</button></div>`;
   }
@@ -109,7 +110,8 @@ function renderTxCorpo() {
   const datasL = lista.map(t => t.data).sort(), iniP = datasL[0], fimP = datasL[datasL.length - 1];
   const sAntes = ordem.filter(([t]) => t.data < iniP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));
   const sFim = ordem.filter(([t]) => t.data <= fimP).reduce((s2, [t]) => s2 + (sinalTx(t, idsS) || 0), soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial));
-  h = h.replace('</div>', `<span class="sp"></span><span>Saldo inicial<b class="${sAntes < 0 ? 'neg' : ''}">${fmt(sAntes)}</b></span><span>Saldo final<b class="${sFim < 0 ? 'neg' : ''}">${fmt(sFim)}</b></span></div>`);
+  const sc = S.f.conta && temConferido() ? saldoConferido(S.f.conta) : null;
+  h = h.replace('</div>', `${sc ? `<span title="Saldo só com o que já foi conferido com o extrato">Conferido<b class="${sc.saldo < 0 ? 'neg' : ''}">${fmt(sc.saldo)}</b></span>${sc.falta ? `<span><button class="lnk" data-a="txAConferir">${sc.falta} a conferir</button></span>` : ''}` : ''}<span class="sp"></span><span>Saldo inicial<b class="${sAntes < 0 ? 'neg' : ''}">${fmt(sAntes)}</b></span><span>Saldo final<b class="${sFim < 0 ? 'neg' : ''}">${fmt(sFim)}</b></span></div>`);
   const seta = c => S.txOrd.c === c ? (S.txOrd.d < 0 ? ' ↓' : ' ↑') : '';
   const linha = t => {
     const c = S.mCat.get(t.categoria_id), isT = t.tipo === 'transferencia', co = S.mC.get(t.conta_id), cd = S.mC.get(t.conta_destino_id), p = S.mP.get(t.pessoa_id);
@@ -117,7 +119,7 @@ function renderTxCorpo() {
     const icone = isT ? tile('⇄', '#2563eb', 'sm') : c ? tile(c.icone, c.cor, 'sm') : tile('?', '#3f3f4a', 'sm');
     return `<tr class="clic ${S.txSel.has(t.id) ? 'sel' : ''}" data-a="editTx" data-id="${t.id}">
       <td data-a="noop" style="width:36px"><input type="checkbox" data-a="selTx" data-id="${t.id}" ${S.txSel.has(t.id) ? 'checked' : ''}></td>
-      <td style="white-space:nowrap;color:var(--sub)">${dataBR(t.data)}</td>
+      <td style="white-space:nowrap;color:var(--sub)">${t.pago ? `<button class="conf ${t.conferido ? 'on' : ''}" data-a="txConf" data-id="${t.id}" title="${t.conferido ? 'Conferida com o extrato (clique para desfazer)' : 'Marcar como conferida com o extrato'}">${ic('check', 11)}</button>` : '<span class="conf-vazio"></span>'}${dataBR(t.data)}</td>
       <td><div class="tdesc">${icone}<div><div class="d1">${esc(t.descricao)}${isT ? `<span class="tbadge">⇄ Transferência</span>` : ''}${!t.pago && !cols.situacao ? '<span class="pend">Pendente</span>' : ''}${(t.tags || []).map(g => `<span class="tag">${esc(g)}</span>`).join('')}${t.recorrente_id ? `<span title="Recorrente" style="color:var(--sub);display:inline-flex">${ic('recorrentes', 13)}</span>` : ''}</div>${t.observacao ? `<div class="obs">${esc(t.observacao)}</div>` : ''}</div></div></td>
       ${cols.categoria ? `<td class="col-opc">${isT ? '<span class="semcat">—</span>' : c ? esc(c.nome) : '<span class="semcat">Sem categoria</span>'}</td>` : ''}
       ${cols.conta ? `<td class="col-opc"><span class="cel-conta">${isT ? `${esc(co?.nome || '?')} ${ic('seta', 13)} ${esc(cd?.nome || '?')}` : `${co ? `<span class="mini-tile" style="background:${esc(co.cor)};width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">${icoHtml(co.icone)}</span>` : ''}${esc(co?.nome || '—')}`}</span></td>` : ''}
@@ -154,6 +156,7 @@ I.txBusca = el => { S.f.busca = el.value; renderTxCorpo(); };
 C.txF = el => { S.f[el.dataset.k] = el.value; S.txSel.clear(); renderTxCorpo(); const b = $('[data-a=txFiltros]'); const n = ['tipo', 'conta', 'categoria', 'pessoa', 'status', 'min', 'max'].filter(k => S.f[k]).length; if (b) b.innerHTML = `${ic('filtro', 15)} Filtros${n ? ` (${n})` : ''}`; };
 A.txFiltros = () => { S.txFiltros = !S.txFiltros; render(); };
 A.txLimpaF = () => { Object.assign(S.f, { tipo: '', conta: '', categoria: '', pessoa: '', status: '', min: '', max: '' }); render(); };
+A.txAConferir = () => { S.f.status = 'nconf'; S.txFiltros = true; S.txPer = periodoTx('tudo'); render(); };
 A.txLimpaTag = () => { S.f.tag = ''; render(); };
 A.txLimpaDia = () => { S.txDia = null; render(); };
 A.txView = el => { S.txView = el.dataset.v; render(); };
@@ -289,6 +292,7 @@ function modalTx(t = null, tipo0 = 'despesa', base = null) {
       }
       toast(tp === 'receita' && !t ? 'Dinheiro na caixa-forte! 🪙' : 'Transação salva!');
       await recarregar();
+      if (t && reg.categoria_id && reg.categoria_id !== t.categoria_id) sugerirRegra(reg.descricao, reg.categoria_id);
       if (tp === 'receita' && !t) chuvaMoedas();
     }
   });
@@ -527,6 +531,8 @@ C.impArq = async el => {
     if (linhas.length < 1) return toast('Arquivo vazio ou formato não reconhecido.', true);
     const temCab = !parseData(linhas[0].find(c => parseData(c)) || '') && linhas.length > 1;
     S.imp = { nome: file.name, tipo: 'csv', conta, etapa: 2, linhas, temCab, inverter: false, map: adivinharMapa(temCab ? linhas[0] : [], linhas[temCab ? 1 : 0]) };
+    const salvo = temCab && ls.get('impMapa:' + assinCSV(linhas[0]));
+    if (salvo?.map) Object.assign(S.imp, { map: { ...S.imp.map, ...salvo.map }, inverter: !!salvo.inverter, lembrado: true });
   }
   render();
 };
@@ -546,15 +552,19 @@ function contaDoItem(it) {
   return S.imp.conta;
 }
 function prepararItens() {
-  const im = S.imp;
+  const im = S.imp, hist = indiceHistorico();
   im.itens = im.brutos.map(b => {
     const tipo = b.valor < 0 ? 'despesa' : 'receita';
-    let cat = '';
+    let cat = '', pelaHist = false;
     if (b.catNome) {
       const c = S.categorias.find(c => norm(c.nome) === norm(b.catNome) && c.tipo === tipo) || S.categorias.find(c => norm(c.nome) === norm(b.catNome));
       cat = c ? c.id : 'novo:' + b.catNome;
-    } else { const r = aplicarRegra(b.descricao); if (r?.categoria_id) cat = r.categoria_id; }
-    return { ...b, tipo, valor: Math.abs(b.valor), cat, pessoa: aplicarRegra(b.descricao)?.pessoa_id || null };
+    } else {
+      const r = aplicarRegra(b.descricao);
+      if (r?.categoria_id) cat = r.categoria_id;
+      else { const h = hist.get(`${tipo}|${norm(termoSugerido(b.descricao))}`); if (h && S.mCat.has(h)) { cat = h; pelaHist = true; } }
+    }
+    return { ...b, tipo, valor: Math.abs(b.valor), cat, pelaHist, pessoa: aplicarRegra(b.descricao)?.pessoa_id || null };
   });
   marcarDups();
 }
@@ -586,6 +596,7 @@ function pgImportar(el) {
     const sel = (k, rot, obrig) => `<label>${rot}${obrig ? ' *' : ''}<select data-c="impMap" data-k="${k}"><option value="">${obrig ? 'Escolha…' : '(não usar)'}</option>${nomes.map((n, i) => `<option value="${i}" ${im.map[k] === String(i) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     const amostra = im.linhas.slice(im.temCab ? 1 : 0, (im.temCab ? 1 : 0) + 6);
     corpo = `<div class="card mb"><div class="graf-cab"><h2>${esc(im.nome)}</h2><button class="btn mini" data-a="impReset">Trocar arquivo</button></div>
+      ${im.lembrado ? `<p class="aviso-ok">${ic('check', 14)} Colunas preenchidas como na última importação deste formato. Confira e continue.</p>` : ''}
       <div class="g3">${sel('data', 'Data', 1)}${sel('desc', 'Descrição', 1)}${sel('valor', 'Valor', 1)}${sel('tipo', 'Tipo (débito/crédito)')}${sel('categoria', 'Categoria')}${sel('conta', 'Conta')}</div>
       <div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:.2rem 0 .8rem">
         <label class="chk"><input type="checkbox" data-c="impCab" ${im.temCab ? 'checked' : ''}> Primeira linha é cabeçalho</label>
@@ -610,7 +621,7 @@ function pgImportar(el) {
       <div class="card p0"><div class="tabela-wrap"><table><thead><tr><th></th><th>Data</th><th>Descrição</th><th>Categoria</th>${it.some(i => i.contaNome) ? '<th>Conta</th>' : ''}<th class="num">Valor</th></tr></thead><tbody>
       ${it.map((i, k) => `<tr class="${i.sel ? '' : 'neu'}" style="${i.sel ? '' : 'opacity:.55'}"><td><input type="checkbox" data-a="impSel" data-k="${k}" ${i.sel ? 'checked' : ''}></td>
         <td style="white-space:nowrap">${dataBR(i.data)}</td><td>${esc(i.descricao)} ${i.dup ? '<span class="badge av">duplicada?</span>' : ''}</td>
-        <td><select data-c="impCat" data-k="${k}">${catOpts(i.tipo, i.cat)}</select></td>
+        <td><select data-c="impCat" data-k="${k}">${catOpts(i.tipo, i.cat)}</select>${i.pelaHist && i.cat ? '<small class="pela-hist">pelo histórico</small>' : ''}</td>
         ${it.some(x => x.contaNome) ? `<td>${esc(i.contaNome || S.mC.get(im.conta)?.nome || '')}</td>` : ''}
         <td class="num vl ${i.tipo === 'despesa' ? 'neg' : 'pos'}">${fmtS(i.tipo === 'despesa' ? -i.valor : i.valor)}</td></tr>`).join('')}
       </tbody></table></div></div>`;
@@ -621,7 +632,7 @@ C.impConta = el => { S.impConta = el.value; if (S.imp) { S.imp.conta = el.value;
 C.impMap = el => { S.imp.map[el.dataset.k] = el.value; };
 C.impCab = el => { S.imp.temCab = el.checked; S.imp.map = adivinharMapa(el.checked ? S.imp.linhas[0] : [], S.imp.linhas[el.checked ? 1 : 0]); render(); };
 C.impInv = el => { S.imp.inverter = el.checked; };
-C.impCat = el => { S.imp.itens[+el.dataset.k].cat = el.value; };
+C.impCat = el => { const i = S.imp.itens[+el.dataset.k]; i.cat = el.value; i.pelaHist = false; };
 A.impReset = () => { S.imp = null; render(); };
 A.impVoltar = () => { S.imp.etapa = 2; render(); };
 A.impContinuar = () => {
@@ -629,6 +640,7 @@ A.impContinuar = () => {
   if (m.data === '' || m.valor === '' || m.desc === '') return toast('Escolha as colunas de data, descrição e valor.', true);
   const brutos = montarCSV();
   if (!brutos.length) return toast('Nenhuma linha válida. Confira as colunas de data e valor.', true);
+  if (S.imp.temCab) ls.set('impMapa:' + assinCSV(S.imp.linhas[0]), { map: m, inverter: S.imp.inverter });
   S.imp.brutos = brutos; S.imp.etapa = 3; prepararItens(); render();
 };
 A.impSel = el => { const i = S.imp.itens[+el.dataset.k]; i.sel = !i.sel; render(); };
