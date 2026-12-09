@@ -385,7 +385,7 @@ const cab = (titulo, sup, direita = '') => `<div class="pcab"><div>${sup ? `<div
 const navMes = () => `<div class="navmes"><button class="btn ico" data-a="mesAnt" title="Mês anterior">${ic('esq', 16)}</button>
   <span class="lbl">${ic('cal', 15)} ${nomeMes(S.mes)}<input type="month" value="${S.mes}" data-c="mesEsc" aria-label="Escolher mês"></span>
   <button class="btn ico" data-a="mesProx" title="Próximo mês">${ic('dir', 16)}</button></div>`;
-const vazio = msg => { const m = typeof icone === 'function' && icone('vazio'); return `<div class="vazio">${m ? `<img src="${m}" class="vazio-masc" alt="">` : ''}${msg}</div>`; };
+const vazio = msg => { const m = typeof icone === 'function' && icone('vazio'); return `<div class="vazio">${m ? `<img src="${m}" class="vazio-masc" alt="">` : '<span class="vr-ico mini"><i class="ti ti-coin" aria-hidden="true"></i></span>'}<span>${msg}</span></div>`; };
 function pickCor(nome, valor) {
   const v = valor || CORES[0];
   return `<div class="cores">${CORES.map(c => `<label><input type="radio" name="${nome}" value="${c}" ${c === v ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}

@@ -195,12 +195,28 @@ function pgInicio(el) {
   const masc = humorDoMes(r.rec > 0 ? r.res / r.rec : (r.desp > 0 ? -1 : null));
   const pat = patrimonioEm(h).liquido;
   const dispOrd = disp.slice().sort((a, b) => (sal.get(b.id) || 0) - (sal.get(a.id) || 0));
+  // quanto o saldo disponível mudou desde o fim do mês passado
+  const ymAnt = somaMeses(h.slice(0, 7) + '-01', -1).slice(0, 7), salAnt = saldosEm(fimMes(ymAnt));
+  const varSaldo = cent(saldoDisp - soma(disp, c => salAnt.get(c.id) || 0));
+  // próximos 7 dias: o que vence (ou já venceu) e ainda não foi pago
+  const lim7 = somaDias(h, 7);
+  const sem = [...atrasadas.filter(t => t.tipo !== 'receita'), ...txVis().filter(t => !t.pago && t.tipo !== 'receita' && t.data >= h && t.data <= lim7), ...previstas(lim7).filter(t => t.tipo !== 'receita')]
+    .map(t => ({ data: t.data, nome: t.descricao, valor: +t.valor, t }));
+  fats.forEach(({ c, fs }) => fs.filter(f => (f.status === 'fechada' || f.status === 'aberta') && f.vence >= h && f.vence <= lim7 && f.total - f.pagos > .005).forEach(f => sem.push({ data: f.vence, nome: `Fatura ${c.nome}`, valor: cent(f.total - f.pagos), fat: true })));
+  sem.sort((a, b) => a.data.localeCompare(b.data));
+  const semCard = x => {
+    const dd = diffDias(h, x.data), [yy, mm, di] = x.data.split('-').map(Number);
+    const rot = dd < 0 ? `Atrasada ${-dd} dia(s)` : dd === 0 ? 'Vence hoje' : dd === 1 ? 'Amanhã' : `${DIAS_SEM[new Date(yy, mm - 1, di).getDay()]}, ${di}`;
+    const acao = x.fat ? 'data-a="ir" data-r="cartoes"' : x.t.virtual ? '' : `data-a="editTx" data-id="${x.t.id}"`;
+    return `<button class="sem-it ${dd <= 0 ? 'urg' : ''}" ${acao}><small>${rot}${x.t?.virtual ? ' · previsto' : ''}</small><span>${esc(x.nome)}</span><b>${fmt(x.valor)}</b></button>`;
+  };
 
   // cada card do painel (o usuário escolhe tamanho, ordem e quais aparecem)
   const W = {
     saldo: () => `<div class="hero hero-saldo"><div class="hero-flex"><div>
         <div class="rot">${ic('contas', 15)} Saldo disponível em contas</div>
         <div class="big ${saldoDisp < 0 ? 'neg' : ''}">${fmtN(saldoDisp)}</div>
+        ${Math.abs(varSaldo) >= .01 ? `<div class="var-saldo ${varSaldo > 0 ? 'pos' : 'neg'}">${ic(varSaldo > 0 ? 'sobe' : 'desce', 14)} ${fmt(Math.abs(varSaldo))} a ${varSaldo > 0 ? 'mais' : 'menos'} que no fim de ${MESES[+ymAnt.slice(5) - 1]}</div>` : ''}
         <div class="chips-contas">${dispOrd.map(c => { const v = sal.get(c.id) || 0; return `<button class="chip-conta" data-a="ir" data-r="contas">${tile(c.icone, c.cor, 'xs')}<span>${esc(c.nome)}</span><b class="${v < 0 ? 'neg' : ''}">${fmt(v)}</b></button>`; }).join('') || '<small>Nenhuma conta disponível.</small>'}</div>
       </div>${masc ? `<img class="mascote" src="${masc}" alt="">` : ''}</div>
       <div class="hero-rodape"><span>${ic('relatorios', 14)} Projetado fim de ${mesC}: <b class="${proj < 0 ? 'neg' : ''}">${fmt(proj)}</b></span><span>${ic('cartao', 14)} Faturas: <b class="${devendo ? 'neg' : ''}">${fmt(devendo)}</b>${proxVenc ? ` · vence ${dataBR(proxVenc.f.vence).slice(0, 5)}` : ''}</span><span>${disp.length} conta(s) · ${fmt(soma(contas, c => sal.get(c.id)))} no total</span></div></div>`,
@@ -211,6 +227,8 @@ function pgInicio(el) {
       </div>${medidor(taxa)}</div>
       <div class="prog"><div style="width:${Math.min(100, pctGasto * 100)}%"></div></div>
       <small class="sub">${r.rec > 0 ? `Você gastou <b>${pct(pctGasto)}</b> do que entrou.` : r.desp > 0 ? 'Ainda não entrou dinheiro este mês.' : 'Sem movimentação ainda neste mês.'}</small></div>`,
+    semana: () => `<div class="card p0"><div class="card-cab"><h2>Próximos 7 dias</h2><span class="sub" style="font-size:.85rem">${sem.length ? `${fmt(soma(sem, x => x.valor))} a pagar` : ''}</span></div>
+      ${sem.length ? `<div class="sem-lista">${sem.slice(0, 8).map(semCard).join('')}</div>` : `<p class="sub" style="padding:0 1.2rem 1.1rem;margin:0;font-size:.88rem">${ic('check', 14)} Nada vencendo nos próximos 7 dias.</p>`}</div>`,
     faturas: () => `<div class="mcard" data-a="ir" data-r="cartoes"><span class="t">${ic('cartao', 15)} Faturas</span><span class="v ${devendo ? 'neg' : ''}">${fmtN(devendo)}</span><small>${proxVenc ? `vence ${dataBR(proxVenc.f.vence).slice(0, 5)}` : 'nenhum cartão'}</small></div>`,
     projetado: () => `<div class="mcard" data-a="ir" data-r="pendencias"><span class="t">${ic('relatorios', 15)} Projetado</span><span class="v ${proj < 0 ? 'neg' : ''}">${fmtN(proj)}</span><small>fim de ${mesC}</small></div>`,
     patrimonio: () => `<div class="mcard" data-a="ir" data-r="patrimonio"><span class="t">${ic('patrimonio', 15)} Patrimônio líquido</span><span class="v ${pat < 0 ? 'neg' : ''}">${fmtN(pat)}</span><small>bens + contas − dívidas</small></div>`,
@@ -259,7 +277,7 @@ function pgInicio(el) {
 
 /* ---------- painel do Início: cards redimensionáveis ---------- */
 const PAINEL = {
-  saldo: { nome: 'Saldo disponível', w: 8 }, mes: { nome: 'Resumo do mês', w: 4 },
+  saldo: { nome: 'Saldo disponível', w: 8 }, mes: { nome: 'Resumo do mês', w: 4 }, semana: { nome: 'Próximos 7 dias', w: 12 },
   faturas: { nome: 'Faturas', w: 4 }, projetado: { nome: 'Projetado', w: 4 }, patrimonio: { nome: 'Patrimônio líquido', w: 4 },
   pendencias: { nome: 'Pendências', w: 12 }, dicas: { nome: 'Dicas', w: 12 },
   gastos: { nome: 'Gastos por categoria', w: 6 }, destino: { nome: 'Pra onde foi o dinheiro', w: 6 },
@@ -273,7 +291,11 @@ function layoutInicio() {
   const salvo = Array.isArray(S.layout) ? S.layout.filter(x => PAINEL[x.id]) : [];
   const ids = new Set(salvo.map(x => x.id));
   const novos = Object.keys(PAINEL).filter(id => !ids.has(id)).map(id => ({ id, w: PAINEL[id].w }));
-  return [...salvo.map(x => ({ id: x.id, w: TAMANHOS.includes(+x.w) ? +x.w : PAINEL[x.id].w, oculto: !!x.oculto })), ...novos];
+  const l = salvo.map(x => ({ id: x.id, w: TAMANHOS.includes(+x.w) ? +x.w : PAINEL[x.id].w, oculto: !!x.oculto }));
+  // cards novos de destaque entram logo depois do saldo; os demais vão para o fim
+  if (!l.length) return novos;
+  novos.filter(x => x.id === 'semana').forEach(x => { const i = l.findIndex(y => y.id === 'mes'); l.splice(i >= 0 ? i + 1 : Math.min(1, l.length), 0, x); });
+  return [...l, ...novos.filter(x => x.id !== 'semana')];
 }
 function salvarLayout(l) { S.layout = l.map(x => ({ id: x.id, w: x.w, ...(x.oculto ? { oculto: true } : {}) })); ls.set('layoutInicio', S.layout); salvarPrefs(); }
 A.editarLayout = () => { S.editLayout = !S.editLayout; render(); };

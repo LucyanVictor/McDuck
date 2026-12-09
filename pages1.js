@@ -62,12 +62,14 @@ function pgTransacoes(el) {
           <div class="per-custom"><small>Personalizado</small><div><input type="date" id="per-ini" value="${per?.ini || S.mes + '-01'}"><input type="date" id="per-fim" value="${per?.fim || fimMes(S.mes)}"></div><button class="btn pri mini" data-a="txPerCustom">Aplicar</button></div>
         </div></div>
       ${per ? '' : `<div class="seg"><button class="${S.txView === 'lista' ? 'on' : ''}" data-a="txView" data-v="lista">Lista</button><button class="${S.txView === 'cal' ? 'on' : ''}" data-a="txView" data-v="cal">Calendário</button></div>`}
-      <div class="rel"><button class="btn" data-a="txCols">${ic('colunas', 15)} Colunas</button>
-        <div id="pop-cols" class="popover hidden">${Object.entries(colsNomes).map(([k, n]) => `<label class="chk"><input type="checkbox" data-c="txCol" data-k="${k}" ${S.cols[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
-      <button class="btn ico" data-a="recarregar" title="Atualizar">${ic('atualizar', 15)}</button>
-      <button class="btn" data-a="txCSV">${ic('download', 15)} Exportar CSV</button>
-      <button class="btn" data-a="novaTransf">${ic('transf', 15)} Transferência</button>
-      <button class="btn pri" data-a="novaTx">${ic('mais', 15)} Adicionar Transação</button>`) +
+      <div class="rel"><button class="btn" data-a="txCols">${ic('menu', 15)} Mais</button>
+        <div id="pop-cols" class="popover pop-mais hidden">
+          <button data-a="novaTransf">${ic('transf', 15)} Nova transferência</button>
+          <button data-a="txCSV">${ic('download', 15)} Exportar CSV</button>
+          <button data-a="ir" data-r="importar">${ic('importar', 15)} Importar extrato</button>
+          <button data-a="recarregar">${ic('atualizar', 15)} Atualizar dados</button>
+          <small>Colunas</small>${Object.entries(colsNomes).map(([k, n]) => `<label class="chk"><input type="checkbox" data-c="txCol" data-k="${k}" ${S.cols[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
+      <button class="btn pri" data-a="novaTx">${ic('mais', 15)} <span class="so-pc">Adicionar</span></button>`) +
     `<div class="barra-busca"><div class="campo">${ic('busca', 16)}<input id="tx-busca" placeholder="Buscar transações…" value="${esc(f.busca)}" data-i="txBusca" autocomplete="off"></div>
       ${S.txDia ? `<span class="chip" data-a="txLimpaDia">Dia ${dataBR(S.txDia)} ✕</span>` : ''}${f.tag ? `<span class="chip" data-a="txLimpaTag"># ${esc(f.tag)} ✕</span>` : ''}
       <button class="btn ${S.txFiltros || nAtivos ? 'ativo' : ''}" data-a="txFiltros">${ic('filtro', 15)} Filtros${nAtivos ? ` (${nAtivos})` : ''}</button></div>
@@ -100,7 +102,13 @@ function renderTxCorpo() {
       <button class="btn mini perigo" data-a="loteDel">${ic('lixo', 13)} Excluir</button><button class="lnk" data-a="loteLimpa">Limpar seleção</button></div>`;
   }
   if (S.txView === 'cal') { box.innerHTML = h + calendarioTx(); return; }
-  if (!lista.length) { box.innerHTML = h + `<div class="card">${vazio('Nenhuma transação encontrada ' + (S.txPer ? 'neste período' : 'neste mês') + '. <button class="lnk" data-a="novaTx">Adicionar transação</button>')}</div>`; return; }
+  if (!lista.length) {
+    const filtrado = S.f.busca || S.f.tag || S.txDia || ['tipo', 'conta', 'categoria', 'pessoa', 'status', 'min', 'max'].some(k => S.f[k]);
+    box.innerHTML = h + `<div class="card">${filtrado
+      ? vazioRico('search', 'Nada encontrado com esses filtros', 'Tente outra busca ou limpe os filtros.', `<button class="btn" data-a="txLimpaF">Limpar filtros</button>`)
+      : vazioRico('coin', `${S.txPer ? 'Nenhum lançamento neste período' : cap(MESES[+S.mes.slice(5) - 1]) + ' ainda está em branco'}`, 'Lance o primeiro gasto ou importe o extrato do banco.', `<button class="btn pri" data-a="novaTx">${ic('mais', 15)} Adicionar transação</button><button class="btn" data-a="ir" data-r="importar">${ic('importar', 15)} Importar extrato</button>`)}</div>`;
+    return;
+  }
   const cols = S.cols, todos = lista.every(t => S.txSel.has(t.id));
   // saldo acumulado das contas visíveis depois de cada lançamento pago
   const idsS = S.f.conta ? new Set([S.f.conta]) : ids, pos = new Map(lista.map((t, i) => [t.id, i]));
@@ -113,19 +121,22 @@ function renderTxCorpo() {
   const sc = S.f.conta && temConferido() ? saldoConferido(S.f.conta) : null;
   h = h.replace('</div>', `${sc ? `<span title="Saldo só com o que já foi conferido com o extrato">Conferido<b class="${sc.saldo < 0 ? 'neg' : ''}">${fmt(sc.saldo)}</b></span>${sc.falta ? `<span><button class="lnk" data-a="txAConferir">${sc.falta} a conferir</button></span>` : ''}` : ''}<span class="sp"></span><span>Saldo inicial<b class="${sAntes < 0 ? 'neg' : ''}">${fmt(sAntes)}</b></span><span>Saldo final<b class="${sFim < 0 ? 'neg' : ''}">${fmt(sFim)}</b></span></div>`);
   const seta = c => S.txOrd.c === c ? (S.txOrd.d < 0 ? ' ↓' : ' ↑') : '';
+  const valorDe = t => t.tipo === 'transferencia' ? (S.f.conta ? sinalTx(t, new Set([S.f.conta])) : filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
+  const agrupa = S.txOrd.c === 'data';
+  if (ehCelular()) { box.innerHTML = h + listaTxCelular(lista, valorDe, agrupa); ligarListaCelular(box); return; }
   const linha = t => {
     const c = S.mCat.get(t.categoria_id), isT = t.tipo === 'transferencia', co = S.mC.get(t.conta_id), cd = S.mC.get(t.conta_destino_id), p = S.mP.get(t.pessoa_id);
-    const v = isT ? (S.f.conta ? sinalTx(t, new Set([S.f.conta])) : filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
-    const icone = isT ? tile('⇄', '#2563eb', 'sm') : c ? tile(c.icone, c.cor, 'sm') : tile('?', '#3f3f4a', 'sm');
+    const v = valorDe(t);
+    const icone = iconeTx(t);
     return `<tr class="clic ${S.txSel.has(t.id) ? 'sel' : ''}" data-a="editTx" data-id="${t.id}">
       <td data-a="noop" style="width:36px"><input type="checkbox" data-a="selTx" data-id="${t.id}" ${S.txSel.has(t.id) ? 'checked' : ''}></td>
-      <td style="white-space:nowrap;color:var(--sub)">${t.pago ? `<button class="conf ${t.conferido ? 'on' : ''}" data-a="txConf" data-id="${t.id}" title="${t.conferido ? 'Conferida com o extrato (clique para desfazer)' : 'Marcar como conferida com o extrato'}">${ic('check', 11)}</button>` : '<span class="conf-vazio"></span>'}${dataBR(t.data)}</td>
-      <td><div class="tdesc">${icone}<div><div class="d1">${esc(t.descricao)}${isT ? `<span class="tbadge">⇄ Transferência</span>` : ''}${!t.pago && !cols.situacao ? '<span class="pend">Pendente</span>' : ''}${(t.tags || []).map(g => `<span class="tag">${esc(g)}</span>`).join('')}${t.recorrente_id ? `<span title="Recorrente" style="color:var(--sub);display:inline-flex">${ic('recorrentes', 13)}</span>` : ''}</div>${t.observacao ? `<div class="obs">${esc(t.observacao)}</div>` : ''}</div></div></td>
+      <td style="white-space:nowrap;color:var(--sub)">${t.pago ? `<button class="conf ${t.conferido ? 'on' : ''}" data-a="txConf" data-id="${t.id}" title="${t.conferido ? 'Conferida com o extrato (clique para desfazer)' : 'Marcar como conferida com o extrato'}">${ic('check', 11)}</button>` : '<span class="conf-vazio"></span>'}${agrupa ? '' : dataBR(t.data)}</td>
+      <td><div class="tdesc">${icone}<div><div class="d1">${esc(t.descricao)}${!t.pago && !cols.situacao ? '<span class="pend">Pendente</span>' : ''}${(t.tags || []).map(g => `<span class="tag">${esc(g)}</span>`).join('')}${t.recorrente_id ? `<span title="Recorrente" style="color:var(--sub);display:inline-flex">${ic('recorrentes', 13)}</span>` : ''}</div>${t.observacao ? `<div class="obs">${esc(t.observacao)}</div>` : ''}</div></div></td>
       ${cols.categoria ? `<td class="col-opc">${isT ? '<span class="semcat">—</span>' : c ? esc(c.nome) : '<span class="semcat">Sem categoria</span>'}</td>` : ''}
       ${cols.conta ? `<td class="col-opc"><span class="cel-conta">${isT ? `${esc(co?.nome || '?')} ${ic('seta', 13)} ${esc(cd?.nome || '?')}` : `${co ? `<span class="mini-tile" style="background:${esc(co.cor)};width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">${icoHtml(co.icone)}</span>` : ''}${esc(co?.nome || '—')}`}</span></td>` : ''}
       ${cols.pessoa ? `<td class="col-opc">${p ? esc(p.nome) : '<span class="semcat">—</span>'}</td>` : ''}
-      ${cols.situacao ? `<td class="col-opc">${t.pago ? '<span class="badge ok">Pago</span>' : `<span class="badge ${t.data < hoje() ? 'er' : 'av'}">${t.data < hoje() ? 'Vencido' : 'Pendente'}</span>`}</td>` : ''}
-      <td class="num vl ${v == null ? 'neu' : cls(v)}">${v == null ? fmt(t.valor) : fmtS(v)}</td>
+      ${cols.situacao ? `<td class="col-opc">${t.pago ? '' : `<span class="badge ${t.data < hoje() ? 'er' : 'av'}">${t.data < hoje() ? 'Vencido' : 'Pendente'}</span>`}</td>` : ''}
+      <td class="num vl ${v == null ? 'neu' : v > 0 ? 'pos' : ''}">${v == null ? fmt(t.valor) : fmtS(v)}</td>
       <td class="num saldo-col ${(saldoApos.get(t.id) ?? 0) < 0 ? 'neg' : ''}">${t.pago ? fmt(saldoApos.get(t.id)) : '<span class="semcat">—</span>'}</td></tr>`;
   };
   box.innerHTML = h + `<div class="card p0"><div class="tabela-wrap"><table>
@@ -133,7 +144,7 @@ function renderTxCorpo() {
       <th class="ord" data-a="txOrd" data-k="data">Data${seta('data')}</th><th>Descrição</th>
       ${cols.categoria ? '<th class="col-opc">Categoria</th>' : ''}${cols.conta ? '<th class="col-opc">Conta</th>' : ''}${cols.pessoa ? '<th class="col-opc">Pessoa</th>' : ''}${cols.situacao ? '<th class="col-opc">Situação</th>' : ''}
       <th class="num ord" data-a="txOrd" data-k="valor">Valor${seta('valor')}</th><th class="num">Saldo</th></tr></thead>
-    <tbody>${lista.map(linha).join('')}</tbody></table></div></div>`;
+    <tbody>${agrupa ? porDia(lista, valorDe).map(([d, ts, tot]) => `<tr class="dia-cab"><td colspan="${3 + ['categoria', 'conta', 'pessoa', 'situacao'].filter(k => cols[k]).length}">${rotuloDia(d)}</td><td class="num ${tot > 0 ? 'pos' : ''}">${tot ? fmtS(tot) : ''}</td><td></td></tr>` + ts.map(linha).join('')).join('') : lista.map(linha).join('')}</tbody></table></div></div>`;
 }
 
 function calendarioTx() {

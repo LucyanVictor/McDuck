@@ -25,7 +25,7 @@
     if (carregando) return; carregando = true;
     mostrar('app');
     const mc = icone('carregando');
-    $('#conteudo').innerHTML = `<div class="carregando">${mc ? `<img src="${mc}" alt="">` : '<img src="logo.svg" alt="">'}<p>Contando as moedas…</p></div>`;
+    $('#conteudo').innerHTML = esqueleto();
     try {
       await Promise.all([carregar(), carregarIcones()]);
       if (await criarPadroes()) await carregar();

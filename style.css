@@ -1084,3 +1084,81 @@ button.conf.on{background:#16a34a;border-color:#16a34a;color:#fff}
 .conf-vazio{display:inline-block;width:18px;margin-right:.45rem}
 .pela-hist{display:block;color:var(--sub);font-size:.72rem;margin-top:.15rem}
 .aviso-ok{display:flex;align-items:center;gap:.4rem;font-size:.84rem;color:#16a34a;margin:0 0 .7rem}
+
+/* =====================================================================
+   VERSÃO 6 — visual: lista por dia, cartões no celular, vazios, esqueleto
+   ===================================================================== */
+td.num,.txm-v,.sem-it b,.big,.val-m,.mcard .v{font-variant-numeric:tabular-nums}
+/* cabeçalho de dia na tabela */
+tr.dia-cab td{background:var(--card2);color:var(--sub);font-size:.76rem;font-weight:600;padding:.45rem 1rem;border-top:1px solid var(--borda);letter-spacing:.01em}
+tr.dia-cab td.num{font-weight:700}
+tr.dia-cab:first-child td{border-top:0}
+.tile-neutro{background:var(--card3)!important;color:var(--sub)!important;border:0!important}
+.tile-sel{background:var(--pri)!important;color:#fff!important}
+/* barra de Transações: menu Mais */
+.pop-mais{min-width:230px;padding:.4rem;display:flex;flex-direction:column}
+.pop-mais>button{border:0;background:transparent;color:var(--txt);text-align:left;padding:.5rem .6rem;border-radius:8px;cursor:pointer;font:inherit;font-size:.86rem;display:flex;align-items:center;gap:.55rem}
+.pop-mais>button:hover{background:var(--card3)}
+.pop-mais>small{color:var(--sub);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;margin:.5rem .6rem .1rem;padding-top:.5rem;border-top:1px solid var(--borda)}
+.pop-mais label{margin:.25rem .6rem}
+/* estados vazios */
+.vazio{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.vr-ico{width:56px;height:56px;border-radius:50%;background:var(--card2);color:var(--sub);display:inline-flex;align-items:center;justify-content:center;font-size:1.6rem}
+.vr-ico.mini{width:38px;height:38px;font-size:1.1rem}
+.vazio-rico{text-align:center;padding:2.2rem 1rem;display:flex;flex-direction:column;align-items:center}
+.vazio-rico b{font-size:1.02rem;margin-top:.8rem}
+.vazio-rico p{color:var(--sub);font-size:.88rem;margin:.3rem 0 1rem}
+.vr-bts{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
+/* esqueleto */
+.sk{display:block;background:var(--card2);border-radius:6px;animation:skPisca 1.2s ease-in-out infinite}
+@keyframes skPisca{50%{opacity:.45}}
+.esq{padding-top:.3rem}
+.esq-cards{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem}
+.esq-cards .sk{height:130px;border-radius:16px}
+.esq-lin{display:flex;align-items:center;gap:.8rem;padding:.85rem 1.1rem;border-top:1px solid var(--borda)}
+.esq-lin:first-child{border-top:0}
+/* Início: variação do saldo e próximos 7 dias */
+.var-saldo{display:inline-flex;align-items:center;gap:.3rem;font-size:.84rem;font-weight:600;margin:-.4rem 0 .9rem;padding:.25rem .6rem;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sem-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;padding:0 1.2rem 1.1rem}
+.sem-it{text-align:left;border:1px solid var(--borda);background:var(--card2);color:var(--txt);border-radius:12px;padding:.65rem .8rem;display:flex;flex-direction:column;gap:.1rem;cursor:pointer;font:inherit;min-width:0;transition:border-color .15s,transform .15s}
+.sem-it:hover{border-color:var(--borda2);transform:translateY(-1px)}
+.sem-it small{color:var(--sub);font-size:.72rem}
+.sem-it span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.86rem}
+.sem-it b{font-size:.95rem}
+.sem-it.urg{border-color:color-mix(in srgb,var(--verm) 45%,transparent);background:color-mix(in srgb,var(--verm) 9%,var(--card2))}
+.sem-it.urg small{color:var(--verm);font-weight:600}
+/* contornos mais leves e texto secundário mais legível no escuro */
+body:not(.claro) .card,body:not(.claro) .mcard{border-color:color-mix(in srgb,var(--borda) 70%,transparent)}
+body:not(.claro){--sub2:color-mix(in srgb,var(--sub) 75%,var(--card))}
+/* janelas abrindo (computador) */
+@media (min-width:861px) and (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:abreJanela .17s cubic-bezier(.2,.8,.2,1)}
+  .popover:not(.hidden){animation:abreJanela .14s ease-out}
+}
+@keyframes abreJanela{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+/* lista em cartões no celular */
+.txm-lista{overflow:hidden}
+.txm-dia{display:flex;justify-content:space-between;padding:.5rem 1rem;background:var(--card2);color:var(--sub);font-size:.75rem;font-weight:600;border-top:1px solid var(--borda)}
+.txm-dia:first-child{border-top:0}
+.txm{position:relative;border-top:1px solid var(--borda);overflow:hidden}
+.txm-dia+.txm{border-top:0}
+.txm-acts{position:absolute;inset:0 0 0 auto;display:flex}
+.txm-acts button{width:78px;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;font:inherit;font-size:.7rem;font-weight:600}
+.sw-pago{background:#16a34a}.sw-conf{background:var(--pri)}
+.txm-row{position:relative;display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;background:var(--card);touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1);cursor:pointer;user-select:none;-webkit-user-select:none}
+.txm.sel .txm-row{background:color-mix(in srgb,var(--pri) 10%,var(--card))}
+.txm-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.txm-tx b{font-size:.92rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txm-tx small{color:var(--sub);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txm-tx .av-t{color:var(--amar);font-weight:600}.txm-tx .ok-t{color:#16a34a}
+.txm-v{white-space:nowrap;font-size:.92rem}
+.txm-dica{color:var(--sub2);font-size:.74rem;text-align:center;margin:.7rem 1rem 0}
+@media (max-width:860px){
+  .so-pc{display:none}
+  .esq-cards{grid-template-columns:1fr}
+  .esq-cards .sk:not(:first-child){display:none}
+  .var-saldo{font-size:.78rem}
+  .sem-lista{display:flex;overflow-x:auto;padding-bottom:1rem;scroll-snap-type:x mandatory}
+  .sem-it{flex:0 0 150px;scroll-snap-align:start}
+}
+@media (max-width:860px){ .pacoes .btn.pri[data-a=novaTx]{display:none} }
