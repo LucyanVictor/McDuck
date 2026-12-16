@@ -1162,3 +1162,11 @@ body:not(.claro){--sub2:color-mix(in srgb,var(--sub) 75%,var(--card))}
   .sem-it{flex:0 0 150px;scroll-snap-align:start}
 }
 @media (max-width:860px){ .pacoes .btn.pri[data-a=novaTx]{display:none} }
+
+/* barra lateral: seções recolhíveis */
+.s-sec{display:flex;align-items:center;gap:.4rem;width:calc(100% - .2rem);background:none;border:0;cursor:pointer;font-family:inherit;padding:.3rem .55rem;margin:.75rem .1rem .2rem;border-radius:7px;text-align:left}
+.s-sec>span:first-child{flex:1}
+.s-sec svg{transition:transform .2s;opacity:.7;flex:none}
+.s-sec.fechada svg{transform:rotate(-90deg)}
+.s-sec:hover{color:var(--sub);background:var(--card2)}
+.s-sec .cont{background:var(--verm);color:#fff;font-size:.65rem;font-weight:700;letter-spacing:0;border-radius:99px;padding:.05rem .45rem}

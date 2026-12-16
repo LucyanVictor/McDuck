@@ -411,6 +411,8 @@ const ROTAS = {
 const MENU = [['Dia a dia', ['transacoes', 'pendencias', 'cartoes', 'contas']], ['Planejamento', ['orcamentos', 'metas', 'recorrentes', 'parcelados']], ['Análise', ['relatorios', 'patrimonio', 'tags']], ['Configuração', ['categorias', 'pessoas', 'grupos', 'regras', 'importar', 'ajustes']]];
 const nomeUsuario = () => S.user?.user_metadata?.nome || (S.user?.email || '').split('@')[0];
 
+const secFechadas = () => ls.get('secFechadas', []);
+A.secTog = el => { const s = el.dataset.s, l = secFechadas(); ls.set('secFechadas', l.includes(s) ? l.filter(x => x !== s) : [...l, s]); renderSide(); };
 function renderSide() {
   const sal = saldosEm();
   const lista = contasGrupo().filter(c => !c.arquivada).map(c => ({ c, v: sal.get(c.id) || 0 })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
@@ -424,7 +426,12 @@ function renderSide() {
     <div class="s-busca" data-a="busca">${ic('busca', 15)} Buscar em tudo… <kbd>Ctrl K</kbd></div>
     <div class="s-scroll">
       <button class="s-item ${S.rota === 'inicio' ? 'ativo' : ''}" data-a="ir" data-r="inicio">${ic('inicio')}<span>Início</span></button>
-      ${MENU.map(([sec, rs]) => { const v = rs.filter(r => r === 'ajustes' || !(S.menuOculto || []).includes(r)); return v.length ? `<div class="s-sec">${sec}</div>${v.map(item).join('')}` : ''; }).join('')}
+      ${MENU.map(([sec, rs]) => {
+        const v = rs.filter(r => r === 'ajustes' || !(S.menuOculto || []).includes(r)); if (!v.length) return '';
+        const fechada = secFechadas().includes(sec), vis = fechada ? v.filter(r => r === S.rota) : v;
+        const aviso = fechada && v.includes('pendencias') && atras && S.rota !== 'pendencias' ? `<span class="cont">${atras}</span>` : '';
+        return `<button class="s-sec ${fechada ? 'fechada' : ''}" data-a="secTog" data-s="${esc(sec)}" aria-expanded="${!fechada}"><span>${sec}</span>${aviso}${ic('baixo', 13)}</button><div class="s-grupo">${vis.map(item).join('')}</div>`;
+      }).join('')}
       <div class="s-contas-cab"><span>CONTAS</span><b class="${cls(total)}">${fmt(total)}</b></div>
       ${mostrar.map(({ c, v }) => `<button class="s-conta" data-a="verConta" data-id="${c.id}"><span><span class="n">${esc(c.nome)}</span><small>${esc(TIPOS_CONTA[c.tipo]?.nome || '')}</small></span><span class="v ${v < 0 ? 'neg' : ''}">${fmt(v)}</span></button>`).join('')}
       ${lista.length > 3 ? `<button class="lnk s-mostrar" data-a="sideMais">${S.sideMais ? 'Mostrar menos' : `Mostrar +${lista.length - 3}`}</button>` : ''}
