@@ -175,7 +175,7 @@ const S = {
   rota: 'inicio', sideMais: false, icones: ls.get('icones', null), estiloIcone: ls.get('estiloIcone', 'solido'), coresGraf: ls.get('coresGraf', null), layoutTx: ls.get('layoutTx', 'classico'), menuOculto: ls.get('menuOculto', []),
   tema: ls.get('tema', 'oceano'), acento: ls.get('acento', '#3b82f6'), inicial: ls.get('inicial', 'inicio'), perfil: ls.get('perfil', ''),
   f: { busca: '', tipo: '', conta: '', categoria: '', pessoa: '', status: '', min: '', max: '', tag: '' },
-  txView: 'lista', txDia: null, txSel: new Set(), txOrd: { c: 'data', d: -1 }, txFiltros: false,
+  txView: 'linha', txDia: null, txSel: new Set(), txOrd: { c: 'data', d: -1 }, txFiltros: false,
   cols: ls.get('cols', { categoria: true, conta: true, pessoa: false, situacao: true }),
   mC: new Map(), mCat: new Map(), mP: new Map()
 };
@@ -482,6 +482,8 @@ function aplicarTema() {
   document.body.classList.toggle('claro', temaClaro());
   Object.keys(ESTILOS_ICONE).forEach(k => document.body.classList.toggle('ico-' + k, S.estiloIcone === k));
   document.documentElement.style.setProperty('--pri', S.acento);
+  // texto legível sobre a cor de destaque (escuro em cores claras, branco em cores escuras)
+  { const m = /^#?([0-9a-f]{6})$/i.exec(S.acento || ''); if (m) { const n = parseInt(m[1], 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; document.documentElement.style.setProperty('--pri-txt', lum > .62 ? '#1a1200' : '#ffffff'); } }
   document.documentElement.style.setProperty('--pri2', S.acento);
   document.documentElement.style.setProperty('--pri-bg', S.acento + '24');
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#07100a';

@@ -1301,3 +1301,71 @@ body.claro #principal::before{opacity:.55}
 .cc-brilho{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.24),transparent 46%)}
 .cc-plast.on:hover .cc-brilho{opacity:1}
 @media (prefers-reduced-motion:reduce){#principal::before{animation:none}.cc-in{transition:none}}
+
+/* =====================================================================
+   VERSÃO 8 — Início estilo banco digital + linha do tempo
+   ===================================================================== */
+.banco-topo{position:relative;border-radius:24px;padding:1.3rem 1.5rem 1.2rem;color:var(--pri-txt,#1a1200);
+  background:linear-gradient(135deg,var(--pri),color-mix(in srgb,var(--pri) 70%,#7c2d12));overflow:hidden}
+.banco-topo::after{content:'';position:absolute;width:320px;height:320px;border-radius:50%;right:-90px;top:-150px;background:rgba(255,255,255,.14);pointer-events:none}
+.bt-l1{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.98rem;position:relative;z-index:1}
+.bt-olho{width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.14);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.bt-masc{width:40px;height:40px;border-radius:12px;object-fit:cover}
+.bt-rot{font-size:.82rem;opacity:.78;margin-top:1rem}
+.bt-big{font-size:2.5rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.bt-var{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;font-weight:600;margin-top:.3rem;background:rgba(0,0,0,.13);padding:.2rem .6rem;border-radius:99px}
+.bt-contas{display:flex;gap:.45rem;overflow-x:auto;margin:1rem -1.5rem 0;padding:0 1.5rem .15rem;scrollbar-width:none;position:relative;z-index:1}
+.bt-contas::-webkit-scrollbar{display:none}
+.bt-contas button{flex:none;display:inline-flex;align-items:center;gap:.4rem;border:0;background:rgba(0,0,0,.16);color:inherit;border-radius:99px;padding:.3rem .75rem .3rem .3rem;font:inherit;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.bt-contas button:hover{background:rgba(0,0,0,.24)}
+.bt-atalhos{display:flex;justify-content:space-between;gap:.3rem;padding:1rem .4rem .2rem;overflow-x:auto;scrollbar-width:none}
+.bt-atalhos button{flex:1;min-width:64px;border:0;background:none;color:var(--txt);font:inherit;font-size:.76rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;cursor:pointer}
+.bt-atalhos span{width:52px;height:52px;border-radius:50%;background:var(--card2);border:1px solid var(--borda);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
+.bt-atalhos button:hover span{transform:translateY(-2px);background:color-mix(in srgb,var(--pri) 18%,var(--card2))}
+.bt-linhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem}
+.bt-linhas button{display:flex;align-items:center;gap:.8rem;text-align:left;background:color-mix(in srgb,var(--card) 84%,transparent);border:1px solid color-mix(in srgb,var(--borda) 70%,transparent);border-radius:18px;padding:.9rem 1rem;color:var(--txt);font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.bt-linhas button:hover{border-color:var(--borda2);transform:translateY(-1px)}
+.bt-linhas .cr{flex:1;min-width:0;display:flex;flex-direction:column}
+.bt-linhas small{color:var(--sub);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-linhas b{font-size:1.05rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.bt-linhas>button>svg{color:var(--sub);flex:none}
+.bt-ico{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--pri) 16%,var(--card2));color:var(--pri);display:flex;align-items:center;justify-content:center;flex:none}
+/* linha do tempo */
+.tl{position:relative;padding-left:1.5rem}
+.tl::before{content:'';position:absolute;left:.45rem;top:.5rem;bottom:.5rem;width:2px;background:var(--borda);border-radius:2px}
+.tl-grupo{position:relative;margin-bottom:.9rem}
+.tl-ponto{position:absolute;left:-1.42rem;top:.3rem;width:12px;height:12px;border-radius:50%;background:var(--sub2);box-shadow:0 0 0 4px var(--bg)}
+.tl-grupo.hoje .tl-ponto{background:var(--pri);box-shadow:0 0 0 4px var(--bg),0 0 0 7px color-mix(in srgb,var(--pri) 30%,transparent)}
+.tl-grupo.futuro .tl-ponto{background:var(--amar)}
+.tl-cab{display:flex;justify-content:space-between;gap:.6rem;font-size:.78rem;font-weight:700;color:var(--sub);margin-bottom:.35rem}
+.tl-grupo.hoje .tl-cab>span:first-child{color:var(--pri)}
+.tl-grupo.futuro .tl-cab>span:first-child{color:var(--amar)}
+.tl-it{border:1px solid color-mix(in srgb,var(--borda) 70%,transparent);border-radius:14px;margin-bottom:.4rem;overflow:hidden;position:relative;background:var(--card)}
+.tl-it .txm-row{border-radius:13px}
+.tl-it.fut{border-style:dashed;background:transparent}
+.tl-it.fut .txm-row{background:color-mix(in srgb,var(--card) 55%,transparent)}
+.tl-it .txm-row .btn.mini{flex:none}
+.tl-mini .tl-it{margin-bottom:.3rem}
+.tl-mini .txm-row{padding:.55rem .8rem}
+.card .tl{margin-top:.6rem}
+.card .tl-ponto{box-shadow:0 0 0 4px var(--card)}
+.card .tl-grupo.hoje .tl-ponto{box-shadow:0 0 0 4px var(--card),0 0 0 7px color-mix(in srgb,var(--pri) 30%,transparent)}
+main > .tl, #tx-corpo .tl{max-width:860px}
+@media (max-width:860px){
+  .banco-topo{border-radius:0 0 24px 24px;margin:-1rem -1rem 0;padding:1.1rem 1.2rem 1.1rem}
+  .bt-big{font-size:2.1rem}
+  .bt-contas{margin:1rem -1.2rem 0;padding:0 1.2rem .15rem}
+  .bt-atalhos{justify-content:flex-start;gap:.2rem;padding-top:.9rem}
+  .bt-atalhos button{min-width:66px;flex:0 0 auto}
+  .tl{padding-left:1.25rem}
+  .tl-ponto{left:-1.2rem}
+}
+.bt-l1 .bt-rot{margin:0;font-weight:600}
+.bt-big{margin-top:.2rem}
+.tl-it.fut{background:var(--card)}
+.tl-it.fut .txm-row{background:var(--card)}
+.tl-it.fut:not(.aberto) .txm-acts{opacity:0}
+.txm .txm-acts{transition:opacity .15s}
+#tx-corpo .tl{max-width:980px}
+.bt-wrap{display:flex;flex-direction:column}.bt-wrap>.banco-topo{flex:none}
+.tl-it.txm:not(.aberto) .txm-acts{opacity:0}.tl-it.txm.mexe .txm-acts{opacity:1}

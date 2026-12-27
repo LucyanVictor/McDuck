@@ -213,13 +213,21 @@ function pgInicio(el) {
 
   // cada card do painel (o usuário escolhe tamanho, ordem e quais aparecem)
   const W = {
-    saldo: () => `<div class="hero hero-saldo"><div class="hero-flex"><div>
-        <div class="rot">${ic('contas', 15)} Saldo disponível em contas</div>
-        <div class="big ${saldoDisp < 0 ? 'neg' : ''}">${fmtN(saldoDisp)}</div>
-        ${Math.abs(varSaldo) >= .01 ? `<div class="var-saldo ${varSaldo > 0 ? 'pos' : 'neg'}">${ic(varSaldo > 0 ? 'sobe' : 'desce', 14)} ${fmt(Math.abs(varSaldo))} a ${varSaldo > 0 ? 'mais' : 'menos'} que no fim de ${MESES[+ymAnt.slice(5) - 1]}</div>` : ''}
-        <div class="chips-contas">${dispOrd.map(c => { const v = sal.get(c.id) || 0; return `<button class="chip-conta" data-a="ir" data-r="contas">${tile(c.icone, c.cor, 'xs')}<span>${esc(c.nome)}</span><b class="${v < 0 ? 'neg' : ''}">${fmt(v)}</b></button>`; }).join('') || '<small>Nenhuma conta disponível.</small>'}</div>
-      </div>${masc ? `<img class="mascote" src="${masc}" alt="">` : ''}</div>
-      <div class="hero-rodape"><span>${ic('relatorios', 14)} Projetado fim de ${mesC}: <b class="${proj < 0 ? 'neg' : ''}">${fmt(proj)}</b></span><span>${ic('cartao', 14)} Faturas: <b class="${devendo ? 'neg' : ''}">${fmt(devendo)}</b>${proxVenc ? ` · vence ${dataBR(proxVenc.f.vence).slice(0, 5)}` : ''}</span><span>${disp.length} conta(s) · ${fmt(soma(contas, c => sal.get(c.id)))} no total</span></div></div>`,
+    saldo: () => `<div class="bt-wrap"><div class="banco-topo">
+      <div class="bt-l1"><span class="bt-rot">Saldo disponível</span><span style="display:flex;gap:.3rem;align-items:center">${masc ? `<img class="bt-masc" src="${masc}" alt="">` : ''}<button class="bt-olho" data-a="ocultar" title="${S.ocultar ? 'Mostrar valores' : 'Ocultar valores'}">${ic(S.ocultar ? 'olhoX' : 'olho', 18)}</button></span></div>
+      <div class="bt-big">${fmtN(saldoDisp)}</div>
+      ${Math.abs(varSaldo) >= .01 ? `<div class="bt-var">${ic(varSaldo > 0 ? 'sobe' : 'desce', 13)} ${fmt(Math.abs(varSaldo))} a ${varSaldo > 0 ? 'mais' : 'menos'} que no fim de ${MESES[+ymAnt.slice(5) - 1]}</div>` : ''}
+      <div class="bt-contas">${dispOrd.map(c => { const v = sal.get(c.id) || 0; return `<button data-a="verConta" data-id="${c.id}">${tile(c.icone, c.cor, 'xs')}<span>${esc(c.nome)}</span><b>${fmt(v)}</b></button>`; }).join('')}</div>
+    </div>
+    <div class="bt-atalhos">${[['mais', 'Lançar', 'data-a="novaTx"'], ['transf', 'Transferir', 'data-a="novaTransf"'], ['pendencias', 'Pagar', 'data-a="ir" data-r="pendencias"'], ['cartoes', 'Cartões', 'data-a="ir" data-r="cartoes"'], ['relatorios', 'Relatórios', 'data-a="ir" data-r="relatorios"'], ['importar', 'Importar', 'data-a="ir" data-r="importar"']].map(([i, n, a]) => `<button ${a}><span>${ic(i, 19)}</span>${n}</button>`).join('')}</div></div>`,
+    rapido: () => { const pv = sem.find(x => x.data >= h);
+      return `<div class="bt-linhas">
+      <button data-a="ir" data-r="cartoes"><span class="bt-ico">${ic('cartao', 17)}</span><span class="cr"><small>Faturas dos cartões${proxVenc ? ` · vence ${dataBR(proxVenc.f.vence).slice(0, 5)}` : ''}</small><b class="${devendo ? 'neg' : ''}">${fmtN(devendo)}</b></span>${ic('dir', 16)}</button>
+      <button data-a="ir" data-r="relatorios"><span class="bt-ico">${ic(r.res < 0 ? 'desce' : 'sobe', 17)}</span><span class="cr"><small title="Entrou ${fmt(r.rec)} · saiu ${fmt(r.desp)}">${emp ? 'Lucro' : 'Sobrou'} em ${mesN}</small><b class="${r.res < 0 ? 'neg' : 'pos'}">${fmtN(r.res)}</b></span>${ic('dir', 16)}</button>
+      <button data-a="ir" data-r="pendencias"><span class="bt-ico">${ic('cal', 17)}</span><span class="cr"><small>Próximo vencimento${pv ? ` · ${rotuloDia(pv.data).split(',')[0]}` : ''}</small><b>${pv ? `${esc(pv.nome)} · ${fmt(pv.valor)}` : 'Nada nos próximos 7 dias'}</b></span>${ic('dir', 16)}</button>
+      <button data-a="ir" data-r="pendencias"><span class="bt-ico">${ic('relatorios', 17)}</span><span class="cr"><small>Projetado para o fim de ${mesC}</small><b class="${proj < 0 ? 'neg' : ''}">${fmtN(proj)}</b></span>${ic('dir', 16)}</button>
+    </div>`; },
+    movs: () => `<div class="card"><div class="graf-cab"><h2>Movimentações</h2><button class="lnk" data-a="ir" data-r="transacoes">Ver todas</button></div>${timelineInicio()}</div>`,
     mes: () => `<div class="card mes-card"><div class="hero-flex"><div>
         <div class="rot">${emp ? ic('empresa', 14) + ' Lucro de' : 'Sobrou em'} ${mesN}</div>
         <div class="v ${r.res < 0 ? 'neg' : ''}">${fmtN(r.res)}</div>
@@ -277,7 +285,8 @@ function pgInicio(el) {
 
 /* ---------- painel do Início: cards redimensionáveis ---------- */
 const PAINEL = {
-  saldo: { nome: 'Saldo disponível', w: 8 }, mes: { nome: 'Resumo do mês', w: 4 }, semana: { nome: 'Próximos 7 dias', w: 12 },
+  saldo: { nome: 'Saldo disponível', w: 12 }, rapido: { nome: 'Resumo rápido', w: 12 }, movs: { nome: 'Movimentações', w: 12 },
+  mes: { nome: 'Resumo do mês', w: 4 }, semana: { nome: 'Próximos 7 dias', w: 12 },
   faturas: { nome: 'Faturas', w: 4 }, projetado: { nome: 'Projetado', w: 4 }, patrimonio: { nome: 'Patrimônio líquido', w: 4 },
   pendencias: { nome: 'Pendências', w: 12 }, dicas: { nome: 'Dicas', w: 12 },
   gastos: { nome: 'Gastos por categoria', w: 6 }, destino: { nome: 'Pra onde foi o dinheiro', w: 6 },
@@ -293,7 +302,18 @@ function layoutInicio() {
   const novos = Object.keys(PAINEL).filter(id => !ids.has(id)).map(id => ({ id, w: PAINEL[id].w }));
   const l = salvo.map(x => ({ id: x.id, w: TAMANHOS.includes(+x.w) ? +x.w : PAINEL[x.id].w, oculto: !!x.oculto }));
   // cards novos de destaque entram logo depois do saldo; os demais vão para o fim
-  if (!l.length) return novos;
+  if (!l.length) return novos.map(x => ['mes', 'semana', 'faturas', 'projetado'].includes(x.id) ? { ...x, oculto: true } : x);
+  // layout no estilo banco digital (uma vez): saldo inteiro, resumo rápido e movimentações logo abaixo
+  if (!ls.get('layoutBanco')) {
+    ls.set('layoutBanco', 1);
+    const sd = l.find(x => x.id === 'saldo'); if (sd) sd.w = 12;
+    l.forEach(x => { if (['mes', 'semana', 'faturas', 'projetado'].includes(x.id)) x.oculto = true; });
+    const i = Math.max(0, l.findIndex(x => x.id === 'saldo')) + 1;
+    l.splice(i, 0, ...novos.filter(x => x.id === 'rapido' || x.id === 'movs'));
+    const resto = novos.filter(x => !['rapido', 'movs'].includes(x.id));
+    setTimeout(() => salvarLayout([...l, ...resto]), 0);
+    return [...l, ...resto];
+  }
   novos.filter(x => x.id === 'semana').forEach(x => { const i = l.findIndex(y => y.id === 'mes'); l.splice(i >= 0 ? i + 1 : Math.min(1, l.length), 0, x); });
   return [...l, ...novos.filter(x => x.id !== 'semana')];
 }
@@ -336,12 +356,12 @@ S.vistaGastos = ls.get('vistaGastos', 'lista');
 A.vistaGastos = el => { S.vistaGastos = el.dataset.v; ls.set('vistaGastos', S.vistaGastos); render(); };
 // infográfico: medidor circular da taxa de economia
 function medidor(p) {
-  const r = 46, C = 2 * Math.PI * r, v = p == null ? 0 : Math.max(0, Math.min(1, p));
+  const r = 46, C = 2 * Math.PI * r, v = p == null ? 0 : p < 0 ? Math.min(1, -p) : Math.min(1, p);
   const cor = p == null ? 'var(--sub2)' : p >= .2 ? 'var(--verde)' : p >= 0 ? 'var(--amar)' : 'var(--verm)';
   return `<div class="medidor" title="Taxa de economia: quanto da renda sobrou"><svg viewBox="0 0 120 120">
     <circle cx="60" cy="60" r="${r}" fill="none" stroke="color-mix(in srgb,var(--txt) 10%,transparent)" stroke-width="11"/>
     <circle cx="60" cy="60" r="${r}" fill="none" stroke="${cor}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${fixo(C)}" stroke-dashoffset="${fixo(C * (1 - v))}" transform="rotate(-90 60 60)" class="anim-anel" style="--c:${fixo(C)}"/>
-    <text x="60" y="62" class="t1">${p == null ? '—' : Math.round(p * 100) + '%'}</text><text x="60" y="77" class="t2">economizado</text></svg></div>`;
+    <text x="60" y="62" class="t1">${p == null ? '—' : p < 0 ? '+' + Math.round(-p * 100) + '%' : Math.round(p * 100) + '%'}</text><text x="60" y="77" class="t2">${p != null && p < 0 ? 'gastou a mais' : 'economizado'}</text></svg></div>`;
 }
 // infográfico: pilhas de moedas por categoria
 function pilhasMoedas(cats) {

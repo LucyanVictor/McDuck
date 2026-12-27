@@ -7,7 +7,7 @@ function filtrarPor(campo, valor, periodo = null) {
   S.f = { busca: '', tipo: '', conta: '', categoria: '', pessoa: '', status: '', min: '', max: '', tag: '' };
   if (campo) S.f[campo] = valor;
   S.txPer = periodo ? { id: 'custom', ini: periodo.ini, fim: periodo.fim, rotulo: `${dataBR(periodo.ini)} a ${dataBR(periodo.fim)}` } : null;
-  S.txDia = null; S.txSel.clear(); S.txView = 'lista';
+  S.txDia = null; S.txSel.clear(); S.txView = 'linha';
   ir('transacoes');
 }
 A.verConta = el => filtrarPor('conta', el.dataset.id);
@@ -52,7 +52,7 @@ function pgTransacoes(el) {
   const catsOpt = `<option value="">Todas</option><option value="_sem" ${f.categoria === '_sem' ? 'selected' : ''}>Sem categoria</option>
     <optgroup label="Despesas">${opts(S.categorias.filter(c => c.tipo === 'despesa'), f.categoria)}</optgroup><optgroup label="Receitas">${opts(S.categorias.filter(c => c.tipo === 'receita'), f.categoria)}</optgroup>`;
   const per = S.txPer;
-  if (per) S.txView = 'lista';
+  if (per && S.txView === 'cal') S.txView = 'linha';
   const pres = [['3M', 'Últimos 3 meses'], ['6M', 'Últimos 6 meses'], ['12M', 'Últimos 12 meses'], ['ano', 'Este ano'], ['anoAnt', 'Ano passado'], ['tudo', 'Todo o histórico']];
   el.innerHTML = cab('Transações', 'Financeiro', `${per ? `<span class="chip-per">${ic('cal', 15)} ${esc(per.rotulo)}<button data-a="txPerLimpa" title="Voltar para um mês">✕</button></span>` : navMes()}
       <div class="rel"><button class="btn ${per ? 'ativo' : ''}" data-a="txPerAbrir">${ic('filtro', 15)} Período</button>
@@ -61,7 +61,7 @@ function pgTransacoes(el) {
           ${pres.map(([v, n]) => `<button class="${per?.id === v ? 'on' : ''}" data-a="txPer" data-v="${v}">${n}</button>`).join('')}
           <div class="per-custom"><small>Personalizado</small><div><input type="date" id="per-ini" value="${per?.ini || S.mes + '-01'}"><input type="date" id="per-fim" value="${per?.fim || fimMes(S.mes)}"></div><button class="btn pri mini" data-a="txPerCustom">Aplicar</button></div>
         </div></div>
-      ${per ? '' : `<div class="seg"><button class="${S.txView === 'lista' ? 'on' : ''}" data-a="txView" data-v="lista">Lista</button><button class="${S.txView === 'cal' ? 'on' : ''}" data-a="txView" data-v="cal">Calendário</button></div>`}
+      <div class="seg"><button class="${S.txView === 'linha' ? 'on' : ''}" data-a="txView" data-v="linha">Linha do tempo</button><button class="${S.txView === 'lista' ? 'on' : ''}" data-a="txView" data-v="lista">Tabela</button>${per ? '' : `<button class="${S.txView === 'cal' ? 'on' : ''}" data-a="txView" data-v="cal">Calendário</button>`}</div>
       <div class="rel"><button class="btn" data-a="txCols">${ic('menu', 15)} Mais</button>
         <div id="pop-cols" class="popover pop-mais hidden">
           <button data-a="novaTransf">${ic('transf', 15)} Nova transferência</button>
@@ -123,6 +123,7 @@ function renderTxCorpo() {
   const seta = c => S.txOrd.c === c ? (S.txOrd.d < 0 ? ' ↓' : ' ↑') : '';
   const valorDe = t => t.tipo === 'transferencia' ? (S.f.conta ? sinalTx(t, new Set([S.f.conta])) : filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
   const agrupa = S.txOrd.c === 'data';
+  if (S.txView === 'linha' && agrupa) { box.innerHTML = h + listaTimeline(lista, valorDe); ligarListaCelular(box); return; }
   if (ehCelular()) { box.innerHTML = h + listaTxCelular(lista, valorDe, agrupa); ligarListaCelular(box); return; }
   const linha = t => {
     const c = S.mCat.get(t.categoria_id), isT = t.tipo === 'transferencia', co = S.mC.get(t.conta_id), cd = S.mC.get(t.conta_destino_id), p = S.mP.get(t.pessoa_id);
@@ -187,7 +188,7 @@ A.txPerLimpa = () => { if (S.txPer) S.mes = S.txPer.fim.slice(0, 7) > hoje().sli
 A.txPerCustom = () => { let a = $('#per-ini').value, b = $('#per-fim').value; if (!a || !b) return toast('Escolha as duas datas.', 'erro'); if (a > b) [a, b] = [b, a]; definirPeriodoTx(a, b); render(); };
 C.txCol = el => { S.cols[el.dataset.k] = el.checked; ls.set('cols', S.cols); renderTxCorpo(); };
 A.txOrd = el => { const c = el.dataset.k; S.txOrd = { c, d: S.txOrd.c === c ? -S.txOrd.d : -1 }; renderTxCorpo(); };
-A.calDia = el => { S.txDia = el.dataset.d; S.txView = 'lista'; render(); };
+A.calDia = el => { S.txDia = el.dataset.d; S.txView = 'linha'; render(); };
 A.selTx = (el, e) => { e.stopPropagation(); const id = el.dataset.id; S.txSel.has(id) ? S.txSel.delete(id) : S.txSel.add(id); renderTxCorpo(); };
 A.selTodos = () => { const l = txFiltradas(); const todos = l.every(t => S.txSel.has(t.id)); l.forEach(t => todos ? S.txSel.delete(t.id) : S.txSel.add(t.id)); renderTxCorpo(); };
 A.loteLimpa = () => { S.txSel.clear(); renderTxCorpo(); };
