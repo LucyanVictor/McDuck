@@ -379,36 +379,81 @@ function evolucaoSaldoCard(ym, ini, fim, ids) {
    ===================================================================== */
 function pgCartoes(el) {
   const sal = saldosEm(), cartoes = contasGrupo().filter(c => c.tipo === 'cartao' && (!c.arquivada || c.id === S.cartaoSel));
-  if (!cartoes.length) { el.innerHTML = cab('Cartões', 'Dia a dia') + `<div class="card">${vazio('Nenhum cartão de crédito cadastrado. <button class="lnk" data-a="novaConta">Adicionar cartão</button> (tipo “Cartão de crédito”).')}</div>`; return; }
+  if (!cartoes.length) { el.innerHTML = cab('Cartões', 'Dia a dia') + `<div class="card">${vazioRico('credit-card', 'Nenhum cartão cadastrado', 'Cadastre uma conta do tipo “Cartão de crédito” para acompanhar as faturas.', `<button class="btn pri" data-a="novaConta">${ic('mais', 15)} Adicionar cartão</button>`)}</div>`; return; }
   if (!cartoes.some(c => c.id === S.cartaoSel)) S.cartaoSel = cartoes[0].id;
   const c = S.mC.get(S.cartaoSel), fs = faturasDoCartao(c), at = faturaAtual(fs), h = hoje();
   if (!fs.some(f => f.vence === S.fatSel)) S.fatSel = at.vence;
-  const sel = fs.find(f => f.vence === S.fatSel);
-  const deve = Math.max(0, -(sal.get(c.id) || 0)), lim = +c.limite || 0, uso = lim ? deve / lim : 0;
-  const futuras = fs.filter(f => f.vence > at.vence), totFut = soma(futuras, f => f.total);
-  const parcelas = S.tx.filter(t => t.conta_id === c.id && t.data > h && /\(\d+\/\d+\)/.test(t.descricao));
-  const ultimas = fs.filter(f => f.vence <= at.vence).slice(-7);
-  const abas = [...ultimas, ...futuras.slice(0, 6)];
+  const iSel = fs.findIndex(f => f.vence === S.fatSel), sel = fs[iSel], prox = fs[fs.indexOf(at) + 1];
+  const deveDe = x => Math.max(0, -(sal.get(x.id) || 0));
+  const deve = deveDe(c), lim = +c.limite || 0, uso = lim ? Math.min(1, deve / lim) : 0;
+  const totalGeral = soma(cartoes, deveDe);
   const [k, n] = ST_FAT[sel.status];
-  const grad = `linear-gradient(135deg, ${esc(c.cor || '#4338ca')}, color-mix(in srgb, ${esc(c.cor || '#4338ca')} 45%, #000))`;
+  const falta = Math.max(0, cent(sel.total - sel.pagos));
   const itens = [...sel.itens].sort((a, b) => b.data.localeCompare(a.data));
-  const graf = grafBarras({ labels: abas.map(f => MESES_C[+f.vence.slice(5, 7) - 1]), series: [{ nome: 'Fatura', valores: abas.map(f => f.total), cores: abas.map(f => f.vence === S.fatSel ? S.acento : f.vence > at.vence ? '#64748b' : '#f43f5e') }], h: 180  });
-  el.innerHTML = cab('Cartões', 'Fatura sem susto', `<button class="btn" data-a="editConta" data-id="${c.id}">${ic('editar', 15)} Editar cartão</button><button class="btn pri" data-a="novaTxCartao">${ic('mais', 15)} Compra no cartão</button>`) +
-    (cartoes.length > 1 ? `<div class="seletor-cartoes">${cartoes.map(x => `<button class="${x.id === c.id ? 'on' : ''}" data-a="cartaoSel" data-id="${x.id}"><span class="mini-tile" style="background:${esc(x.cor)};width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem">${icoHtml(x.icone)}</span>${esc(x.nome)}<b class="${(sal.get(x.id) || 0) < 0 ? 'neg' : ''}">${fmt(sal.get(x.id))}</b></button>`).join('')}</div>` : '') +
-    `<div class="fat-hero">
-      <div class="cartao-visual" style="background:${grad}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="nm">${icoHtml(c.icone)} ${esc(c.nome)}</span><span class="status-fat">${c.dia_vencimento ? `vence dia ${c.dia_vencimento}` : 'cartão'}</span></div>
-        <div><small style="color:rgba(255,255,255,.75)">Fatura atual · ${nomeFat(at)}</small><div class="vl">${fmt(at.total)}</div></div>
-        <div>${lim ? `<div style="display:flex;justify-content:space-between;font-size:.75rem;color:rgba(255,255,255,.85)"><span>Limite usado ${pct(uso)}</span><span>Disponível ${fmt(lim - deve)}</span></div><div style="height:6px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:.35rem;overflow:hidden"><div style="height:100%;width:${Math.min(100, uso * 100)}%;background:#fff"></div></div>` : '<small style="color:rgba(255,255,255,.75)">Defina o limite em “Editar cartão”</small>'}</div></div>
-      <div class="card"><div class="lbl-k">Total em aberto no cartão</div><div class="val-m ${deve ? 'neg' : ''}">${fmt(deve)}</div><small>Fecha dia ${c.dia_fechamento || '—'} · vence dia ${c.dia_vencimento || '—'}</small>
-        <div style="margin-top:.8rem;display:flex;gap:.4rem;flex-wrap:wrap">${deve ? `<button class="btn mini pri" data-a="pagarFatura" data-id="${c.id}">${ic('dinheiro', 13)} Pagar fatura</button>` : ''}<button class="btn mini" data-a="verConta" data-id="${c.id}">${ic('lista', 13)} Extrato</button></div></div>
-      <div class="card"><div class="lbl-k">Próximas faturas (parcelas e compras futuras)</div><div class="val-m">${fmt(totFut)}</div><small>${futuras.filter(f => f.total).length} fatura(s) · ${parcelas.length} parcela(s) a vencer</small>
-        ${futuras.filter(f => f.total).slice(0, 3).map(f => `<div class="info" style="display:flex;justify-content:space-between;font-size:.78rem;margin-top:.35rem"><span>${nomeFat(f)}</span><b>${fmt(f.total)}</b></div>`).join('')}</div>
-    </div>
-    <div class="card mb"><div class="graf-cab"><h2>Faturas</h2><small>clique para ver os lançamentos</small></div>${graf}
-      <div class="fat-tabs" style="margin-top:.6rem">${abas.map(f => `<button class="${f.vence === S.fatSel ? 'on' : ''}" data-a="fatSel" data-v="${f.vence}"><b>${nomeFat(f)} ${f.vence.slice(2, 4)}</b>${fmt(f.total)} · <span class="badge ${ST_FAT[f.status][0]}" style="padding:.05rem .35rem">${ST_FAT[f.status][1]}</span></button>`).join('')}</div></div>
-    <div class="card p0"><div class="card-cab"><div><h2>Fatura de ${nomeFat(sel)} <span class="badge ${k}">${n}</span></h2><small>Fecha ${dataBR(sel.fecha)} · vence ${dataBR(sel.vence)}${sel.pagos ? ` · pago ${fmt(sel.pagos)}` : ''}</small></div><b class="val-m" style="margin:0">${fmt(sel.total)}</b></div>
-      <ul class="lst">${itens.map(t => { const ct = S.mCat.get(t.categoria_id), v = t.tipo === 'receita' ? +t.valor : -t.valor; return `<li data-a="editTx" data-id="${t.id}" style="cursor:pointer">${ct ? tile(ct.icone, ct.cor, 'sm') : tile('?', '#3f3f4a', 'sm')}<span class="cr"><b>${esc(t.descricao)}</b><small>${dataBR(t.data)} · ${esc(ct?.nome || 'Sem categoria')}${(t.tags || []).map(g => ` <span class="tag">${esc(g)}</span>`).join('')}</small></span><b class="${cls(v)}">${fmtS(v)}</b></li>`; }).join('') || '<li class="vazio" style="justify-content:center">Nenhum lançamento nesta fatura.</li>'}</ul></div>`;
+  const grad = x => `linear-gradient(135deg, ${esc(x.cor || '#6d28d9')} 0%, color-mix(in srgb, ${esc(x.cor || '#6d28d9')} 55%, #3b0764) 55%, color-mix(in srgb, ${esc(x.cor || '#6d28d9')} 30%, #0b0b14) 100%)`;
+  const cartao = x => {
+    const fx = faturaAtual(faturasDoCartao(x)), lx = +x.limite || 0, dx = deveDe(x);
+    return `<button class="cc-plast ${x.id === c.id ? 'on' : ''}" data-a="cartaoSel" data-id="${x.id}" style="background:${grad(x)}">
+      <span class="cc-l1"><span class="cc-chip"></span><span>${x.dia_vencimento ? `vence ${pad(x.dia_vencimento)}/${fx.vence.slice(5, 7)}` : ''}</span></span>
+      <span class="cc-num">${esc(x.nome)}</span>
+      <span class="cc-fat"><small>Fatura de ${nomeFat(fx)}</small><b>${fmt(fx.total)}</b></span>
+      <span class="cc-l3"><span><small>Titular</small><b>${esc(nomeUsuario())}</b></span><span class="cc-marca"><i></i><i></i><small>${lx ? `livre ${fmt(Math.max(0, lx - dx))}` : 'crédito'}</small></span></span>
+    </button>`;
+  };
+  // gráfico: últimas faturas
+  const barrasF = fs.filter(f => f.vence <= at.vence).slice(-5);
+  if (prox && prox.total) barrasF.push(prox);
+  const maxB = Math.max(1, ...barrasF.map(f => f.total));
+  // categorias da fatura escolhida
+  const porCat = new Map(); sel.itens.filter(t => t.tipo !== 'receita').forEach(t => porCat.set(t.categoria_id, (porCat.get(t.categoria_id) || 0) + +t.valor));
+  const totCat = [...porCat.values()].reduce((a, b) => a + b, 0) || 1;
+  const topCat = [...porCat].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const linhaTx = t => { const ct = S.mCat.get(t.categoria_id), v = t.tipo === 'receita' ? +t.valor : -t.valor;
+    return `<button class="cc-tx" data-a="editTx" data-id="${t.id}">${ct ? tile(ct.icone, ct.cor, 'sm') : tile('?', '#3f3f4a', 'sm')}<span class="cr"><b>${esc(t.descricao)}</b><small>${esc(ct?.nome || 'Sem categoria')} · ${dataBR(t.data).slice(0, 5)}</small></span><b class="${v > 0 ? 'pos' : 'neg'}">${fmtS(v)}</b></button>`; };
+  el.innerHTML = cab('Cartões', 'Dia a dia', `<button class="btn" data-a="novaConta">${ic('mais', 15)} Novo cartão</button><button class="btn pri" data-a="novaTxCartao">${ic('mais', 15)} Compra no cartão</button>`) + `
+  <div class="cc-grade">
+    <section class="cc-col">
+      <div class="cc-total"><small>Total nas faturas</small><b>${fmt(totalGeral)}</b></div>
+      <div class="cc-carrossel">${cartoes.map(cartao).join('')}</div>
+      <div class="cc-pill"><button class="${sel === at ? 'on' : ''}" data-a="fatSel" data-v="${at.vence}">Atual</button><button class="${prox && sel === prox ? 'on' : ''}" ${prox ? `data-a="fatSel" data-v="${prox.vence}"` : 'disabled'}>Próxima</button></div>
+      <div class="cc-lista">
+        <div class="cc-lista-cab"><button class="icobtn" ${iSel > 0 ? `data-a="fatSel" data-v="${fs[iSel - 1].vence}"` : 'disabled'} title="Fatura anterior">${ic('esq', 16)}</button>
+          <span><b>${nomeFat(sel)} ${sel.vence.slice(0, 4)}</b><small>${itens.length} lançamento(s)</small></span>
+          <button class="icobtn" ${iSel < fs.length - 1 ? `data-a="fatSel" data-v="${fs[iSel + 1].vence}"` : 'disabled'} title="Próxima fatura">${ic('dir', 16)}</button></div>
+        ${itens.length ? itens.map(linhaTx).join('') : `<p class="sub cc-vazio">Nenhuma compra nesta fatura.</p>`}
+      </div>
+    </section>
+    <section class="cc-col">
+      <small class="cc-sob">Fatura de ${nomeFat(sel)}</small>
+      <h2 class="cc-tit">Pagar fatura <span class="badge ${k}">${n}</span></h2>
+      <p class="sub cc-txt">Fecha em ${dataBR(sel.fecha)} e vence em ${dataBR(sel.vence)}. Pagar a fatura lança uma transferência da conta escolhida para o cartão.</p>
+      <div class="cc-campos">
+        <div><span>Total da fatura</span><b>${fmt(sel.total)}</b></div>
+        <div><span>Já pago</span><b class="${sel.pagos ? 'pos' : ''}">${fmt(sel.pagos)}</b></div>
+        <div><span>Falta pagar</span><b class="${falta ? 'neg' : ''}">${fmt(falta)}</b></div>
+        <div><span>Vencimento</span><b>${dataBR(sel.vence)}</b></div>
+      </div>
+      ${deve ? `<button class="cc-btn" data-a="pagarFatura" data-id="${c.id}">${ic('dinheiro', 16)} Pagar fatura</button>` : `<p class="cc-ok">${ic('check', 15)} Nada em aberto neste cartão.</p>`}
+      <div class="cc-rodape"><span><small>Limite disponível</small><b>${lim ? fmt(Math.max(0, lim - deve)) : '—'}</b>${lim ? `<i class="cc-uso"><i style="width:${(uso * 100).toFixed(1)}%"></i></i>` : ''}</span><button class="cc-btn2" data-a="novaTxCartao">${ic('mais', 15)} Compra</button></div>
+    </section>
+    <section class="cc-col">
+      <small class="cc-sob">Últimas faturas</small>
+      <h2 class="cc-tit">Gastos no cartão</h2>
+      <div class="cc-barras">${barrasF.map((f, i) => `<button data-a="fatSel" data-v="${f.vence}" class="${f.vence === sel.vence ? 'on' : ''} ${f.vence > at.vence ? 'fut' : ''}"><i style="height:${Math.max(4, f.total / maxB * 100).toFixed(1)}%;animation-delay:${i * 60}ms"></i><small>${fmtCurto(f.total)}</small><span>${MESES_C[+f.vence.slice(5, 7) - 1]}</span></button>`).join('')}</div>
+      <h3 class="cc-sub">Por categoria · ${nomeFat(sel)}</h3>
+      <div class="cc-aneis">${topCat.length ? topCat.map(([cid, v]) => { const ct = S.mCat.get(cid), p = Math.round(v / totCat * 100);
+        return `<div title="${esc(ct?.nome || 'Sem categoria')} · ${fmt(v)}"><span class="cc-anel" style="--p:${p};--c:${esc(ct?.cor || '#64748b')}"><b>${p}%</b></span><small>${esc(ct?.nome || 'Sem categoria')}</small></div>`; }).join('') : '<p class="sub" style="margin:0;font-size:.85rem">Sem gastos nesta fatura.</p>'}</div>
+      <div class="cc-info">
+        <div><span>Fechamento</span><b>dia ${c.dia_fechamento || '—'}</b></div>
+        <div><span>Limite total</span><b>${lim ? fmt(lim) : '—'}</b></div>
+        <div><span>Em aberto</span><b class="${deve ? 'neg' : ''}">${fmt(deve)}</b></div>
+        <div class="cc-acoes"><button class="btn mini" data-a="verConta" data-id="${c.id}">${ic('lista', 13)} Extrato</button><button class="cc-btn mini" data-a="editConta" data-id="${c.id}">${ic('editar', 13)} Editar cartão</button></div>
+      </div>
+    </section>
+  </div>`;
+  requestAnimationFrame(() => $('.cc-plast.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
 }
+const fmtCurto = v => v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(v)}`;
 A.cartaoSel = el => { S.cartaoSel = el.dataset.id; S.fatSel = null; render(); };
 A.fatSel = el => { S.fatSel = el.dataset.v; render(); };
 A.novaTxCartao = () => modalTx(null, 'despesa', { tipo: 'despesa', conta_id: S.cartaoSel });
