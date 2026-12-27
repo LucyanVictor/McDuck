@@ -21,7 +21,7 @@ A.noop = () => { };
    ===================================================================== */
 A.gcOrd = () => { S.gcOrd = S.gcOrd === 'valor' ? 'var' : 'valor'; render(); };
 C.comp = el => { S.comp = +el.value; ls.set('comp', S.comp); render(); };
-A.pagarTx = async (el, e) => { e.stopPropagation(); await upd('transacoes', el.dataset.id, { pago: true }); toast('Marcado como pago.'); recarregar(); };
+A.pagarTx = async (el, e) => { e.stopPropagation(); await upd('transacoes', el.dataset.id, { pago: true }); toast('Marcado como pago.'); chuvaMoedas(14); recarregar(); };
 
 /* =====================================================================
    TRANSAÇÕES
@@ -305,6 +305,7 @@ function modalTx(t = null, tipo0 = 'despesa', base = null) {
       await recarregar();
       if (t && reg.categoria_id && reg.categoria_id !== t.categoria_id) sugerirRegra(reg.descricao, reg.categoria_id);
       if (tp === 'receita' && !t) chuvaMoedas();
+      else if (!t && tp === 'transferencia' && S.mC.get(reg.conta_destino_id)?.tipo === 'cartao') { toast('Fatura paga! 🦆'); chuvaMoedas(26); }
     }
   });
 }

@@ -93,6 +93,7 @@ A.swPago = async (el, e) => {
   const t = S.tx.find(x => x.id === el.dataset.id); if (!t) return;
   await upd('transacoes', t.id, { pago: !t.pago });
   toast(t.pago ? 'Voltou para pendente.' : 'Marcado como pago.');
+  if (!t.pago) chuvaMoedas(14);
   await recarregar();
 };
 A.swConf = async (el, e) => {

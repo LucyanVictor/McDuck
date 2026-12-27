@@ -1254,3 +1254,50 @@ body:not(.claro){--sub2:color-mix(in srgb,var(--sub) 75%,var(--card))}
   .cc-col{border-radius:22px;padding:1.2rem 1rem}
   .cc-carrossel{margin:0 -1rem;padding:.3rem 1rem .8rem}
 }
+
+/* =====================================================================
+   VERSÃO 7 — mais vida: fundo em degradê, vidro, cartão que vira e inclina
+   ===================================================================== */
+/* fundo vivo, na cor de destaque */
+#principal{position:relative;isolation:isolate}
+#principal::before{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 32% at 22% 18%,color-mix(in srgb,var(--pri) 26%,transparent),transparent 70%),
+    radial-gradient(34% 30% at 82% 72%,color-mix(in srgb,#ec4899 16%,transparent),transparent 70%),
+    radial-gradient(30% 28% at 62% 8%,color-mix(in srgb,#3b82f6 15%,transparent),transparent 70%);
+  animation:fundoFlui 22s ease-in-out infinite alternate}
+body.claro #principal::before{opacity:.55}
+@keyframes fundoFlui{50%{transform:translate(5%,4%) rotate(5deg)}to{transform:translate(-4%,6%) rotate(-4deg)}}
+/* painéis em vidro */
+.card,.mcard,.cc-col{background:color-mix(in srgb,var(--card) 84%,transparent)}
+@media (min-width:861px){.card,.mcard,.cc-col{backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2)}}
+/* entrada em cascata também nos painéis e grades */
+@media (prefers-reduced-motion:no-preference){
+  body.entrando .cc-grade>*,body.entrando .painel>*,body.entrando .sem-lista>*{animation:sobe .55s cubic-bezier(.2,.7,.2,1) both}
+  body.entrando .cc-grade>*:nth-child(2),body.entrando .painel>*:nth-child(2),body.entrando .sem-lista>*:nth-child(2){animation-delay:.08s}
+  body.entrando .cc-grade>*:nth-child(3),body.entrando .painel>*:nth-child(3),body.entrando .sem-lista>*:nth-child(3){animation-delay:.16s}
+  body.entrando .painel>*:nth-child(4),body.entrando .sem-lista>*:nth-child(4){animation-delay:.22s}
+  body.entrando .painel>*:nth-child(5){animation-delay:.28s}
+  body.entrando .painel>*:nth-child(n+6){animation-delay:.34s}
+  body.entrando .cc-tx{animation:sobe .45s cubic-bezier(.2,.7,.2,1) both}
+  body.entrando .cc-tx:nth-child(2){animation-delay:.2s} body.entrando .cc-tx:nth-child(3){animation-delay:.24s}
+  body.entrando .cc-tx:nth-child(4){animation-delay:.28s} body.entrando .cc-tx:nth-child(n+5){animation-delay:.32s}
+}
+/* cartão: frente e verso */
+.cc-plast{background:none!important;padding:0!important;overflow:visible!important;perspective:1000px;box-shadow:none!important}
+.cc-plast::after{display:none}
+.cc-in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.cc-in.mexendo{transition:transform .12s linear}
+.cc-plast.virado .cc-in{transform:rotateX(var(--rx,0deg)) rotateY(calc(180deg + var(--ry,0deg)))}
+.cc-face{position:absolute;inset:0;border-radius:18px;padding:1rem 1.1rem;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#fff}
+.cc-face::after{content:'';position:absolute;width:180px;height:180px;border-radius:50%;right:-60px;top:-70px;background:rgba(255,255,255,.08);pointer-events:none}
+.cc-plast.on .cc-face{box-shadow:0 16px 34px -14px rgba(0,0,0,.75)}
+.cc-verso{transform:rotateY(180deg);justify-content:flex-end;gap:.55rem;filter:brightness(.78)}
+.cc-tarja{position:absolute;left:0;right:0;top:18px;height:30px;background:rgba(0,0,0,.65)}
+.cc-verso .cc-l1 b{font-size:.95rem}
+.cc-barra{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+.cc-barra i{display:block;height:100%;background:#fff;border-radius:99px}
+.cc-edit{background:rgba(255,255,255,.16);padding:.2rem .6rem;border-radius:99px;display:inline-flex;align-items:center;gap:.25rem;cursor:pointer}
+.cc-edit:hover{background:rgba(255,255,255,.28)}
+.cc-brilho{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.24),transparent 46%)}
+.cc-plast.on:hover .cc-brilho{opacity:1}
+@media (prefers-reduced-motion:reduce){#principal::before{animation:none}.cc-in{transition:none}}

@@ -393,11 +393,21 @@ function pgCartoes(el) {
   const grad = x => `linear-gradient(135deg, ${esc(x.cor || '#6d28d9')} 0%, color-mix(in srgb, ${esc(x.cor || '#6d28d9')} 55%, #3b0764) 55%, color-mix(in srgb, ${esc(x.cor || '#6d28d9')} 30%, #0b0b14) 100%)`;
   const cartao = x => {
     const fx = faturaAtual(faturasDoCartao(x)), lx = +x.limite || 0, dx = deveDe(x);
-    return `<button class="cc-plast ${x.id === c.id ? 'on' : ''}" data-a="cartaoSel" data-id="${x.id}" style="background:${grad(x)}">
-      <span class="cc-l1"><span class="cc-chip"></span><span>${x.dia_vencimento ? `vence ${pad(x.dia_vencimento)}/${fx.vence.slice(5, 7)}` : ''}</span></span>
-      <span class="cc-num">${esc(x.nome)}</span>
-      <span class="cc-fat"><small>Fatura de ${nomeFat(fx)}</small><b>${fmt(fx.total)}</b></span>
-      <span class="cc-l3"><span><small>Titular</small><b>${esc(nomeUsuario())}</b></span><span class="cc-marca"><i></i><i></i><small>${lx ? `livre ${fmt(Math.max(0, lx - dx))}` : 'crédito'}</small></span></span>
+    const on = x.id === c.id, ux = lx ? Math.min(1, dx / lx) : 0;
+    return `<button class="cc-plast ${on ? 'on' : ''} ${on && S.ccVirado ? 'virado' : ''}" data-a="${on ? 'ccVira' : 'cartaoSel'}" data-id="${x.id}" title="${on ? 'Clique para virar o cartão' : 'Ver este cartão'}">
+      <span class="cc-in">
+      <span class="cc-face" style="background:${grad(x)}"><span class="cc-brilho"></span>
+        <span class="cc-l1"><span class="cc-chip"></span><span>${x.dia_vencimento ? `vence ${pad(x.dia_vencimento)}/${fx.vence.slice(5, 7)}` : ''}</span></span>
+        <span class="cc-num">${esc(x.nome)}</span>
+        <span class="cc-fat"><small>Fatura de ${nomeFat(fx)}</small><b ${on ? `data-num="${fx.total}"` : ''}>${fmt(fx.total)}</b></span>
+        <span class="cc-l3"><span><small>Titular</small><b>${esc(nomeUsuario())}</b></span><span class="cc-marca"><i></i><i></i><small>${lx ? `livre ${fmt(Math.max(0, lx - dx))}` : 'crédito'}</small></span></span>
+      </span>
+      <span class="cc-face cc-verso" style="background:${grad(x)}"><span class="cc-brilho"></span>
+        <span class="cc-tarja"></span>
+        <span class="cc-l1"><span>Limite usado</span><b>${lx ? pct(ux) : '—'}</b></span>
+        <span class="cc-barra"><i style="width:${(ux * 100).toFixed(1)}%"></i></span>
+        <span class="cc-l1"><span>Fecha dia ${x.dia_fechamento || '—'} · vence dia ${x.dia_vencimento || '—'}</span><span class="cc-edit" data-a="editConta" data-id="${x.id}">${ic('editar', 12)} Editar</span></span>
+      </span></span>
     </button>`;
   };
   // gráfico: últimas faturas
@@ -413,7 +423,7 @@ function pgCartoes(el) {
   el.innerHTML = cab('Cartões', 'Dia a dia', `<button class="btn" data-a="novaConta">${ic('mais', 15)} Novo cartão</button><button class="btn pri" data-a="novaTxCartao">${ic('mais', 15)} Compra no cartão</button>`) + `
   <div class="cc-grade">
     <section class="cc-col">
-      <div class="cc-total"><small>Total nas faturas</small><b>${fmt(totalGeral)}</b></div>
+      <div class="cc-total"><small>Total nas faturas</small><b data-num="${totalGeral}">${fmt(totalGeral)}</b></div>
       <div class="cc-carrossel">${cartoes.map(cartao).join('')}</div>
       <div class="cc-pill"><button class="${sel === at ? 'on' : ''}" data-a="fatSel" data-v="${at.vence}">Atual</button><button class="${prox && sel === prox ? 'on' : ''}" ${prox ? `data-a="fatSel" data-v="${prox.vence}"` : 'disabled'}>Próxima</button></div>
       <div class="cc-lista">
@@ -428,13 +438,13 @@ function pgCartoes(el) {
       <h2 class="cc-tit">Pagar fatura <span class="badge ${k}">${n}</span></h2>
       <p class="sub cc-txt">Fecha em ${dataBR(sel.fecha)} e vence em ${dataBR(sel.vence)}. Pagar a fatura lança uma transferência da conta escolhida para o cartão.</p>
       <div class="cc-campos">
-        <div><span>Total da fatura</span><b>${fmt(sel.total)}</b></div>
+        <div><span>Total da fatura</span><b data-num="${sel.total}">${fmt(sel.total)}</b></div>
         <div><span>Já pago</span><b class="${sel.pagos ? 'pos' : ''}">${fmt(sel.pagos)}</b></div>
-        <div><span>Falta pagar</span><b class="${falta ? 'neg' : ''}">${fmt(falta)}</b></div>
+        <div><span>Falta pagar</span><b class="${falta ? 'neg' : ''}" data-num="${falta}">${fmt(falta)}</b></div>
         <div><span>Vencimento</span><b>${dataBR(sel.vence)}</b></div>
       </div>
       ${deve ? `<button class="cc-btn" data-a="pagarFatura" data-id="${c.id}">${ic('dinheiro', 16)} Pagar fatura</button>` : `<p class="cc-ok">${ic('check', 15)} Nada em aberto neste cartão.</p>`}
-      <div class="cc-rodape"><span><small>Limite disponível</small><b>${lim ? fmt(Math.max(0, lim - deve)) : '—'}</b>${lim ? `<i class="cc-uso"><i style="width:${(uso * 100).toFixed(1)}%"></i></i>` : ''}</span><button class="cc-btn2" data-a="novaTxCartao">${ic('mais', 15)} Compra</button></div>
+      <div class="cc-rodape"><span><small>Limite disponível</small><b ${lim ? `data-num="${Math.max(0, lim - deve)}"` : ''}>${lim ? fmt(Math.max(0, lim - deve)) : '—'}</b>${lim ? `<i class="cc-uso"><i style="width:${(uso * 100).toFixed(1)}%"></i></i>` : ''}</span><button class="cc-btn2" data-a="novaTxCartao">${ic('mais', 15)} Compra</button></div>
     </section>
     <section class="cc-col">
       <small class="cc-sob">Últimas faturas</small>
@@ -451,10 +461,23 @@ function pgCartoes(el) {
       </div>
     </section>
   </div>`;
-  requestAnimationFrame(() => $('.cc-plast.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  requestAnimationFrame(() => { const on = $('.cc-plast.on'); if (on) { const car = on.parentElement; car.scrollLeft = on.offsetLeft - (car.clientWidth - on.clientWidth) / 2; } ligarInclinacao(); });
 }
 const fmtCurto = v => v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(v)}`;
-A.cartaoSel = el => { S.cartaoSel = el.dataset.id; S.fatSel = null; render(); };
+A.cartaoSel = el => { S.cartaoSel = el.dataset.id; S.fatSel = null; S.ccVirado = false; render(); };
+A.ccVira = el => { S.ccVirado = !S.ccVirado; el.classList.toggle('virado', S.ccVirado); };
+// cartão inclina seguindo o mouse (só computador)
+function ligarInclinacao() {
+  const el = $('.cc-plast.on'); if (!el || semMovimento() || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const inn = el.querySelector('.cc-in');
+  el.addEventListener('mousemove', e => {
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    inn.style.setProperty('--rx', `${((.5 - y) * 14).toFixed(1)}deg`); inn.style.setProperty('--ry', `${((x - .5) * 18).toFixed(1)}deg`);
+    el.style.setProperty('--mx', `${(x * 100).toFixed(0)}%`); el.style.setProperty('--my', `${(y * 100).toFixed(0)}%`);
+    inn.classList.add('mexendo');
+  });
+  el.addEventListener('mouseleave', () => { inn.style.setProperty('--rx', '0deg'); inn.style.setProperty('--ry', '0deg'); inn.classList.remove('mexendo'); });
+}
 A.fatSel = el => { S.fatSel = el.dataset.v; render(); };
 A.novaTxCartao = () => modalTx(null, 'despesa', { tipo: 'despesa', conta_id: S.cartaoSel });
 
