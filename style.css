@@ -1374,3 +1374,9 @@ main > .tl, #tx-corpo .tl{max-width:860px}
 #tx-corpo:has(> .tl) .tl{max-width:980px}
 .tl-vazio .tl-cab{margin-bottom:0}
 .tl-saldo{font-weight:600;color:var(--sub)}.tl-saldo b{color:var(--txt);font-weight:800;font-variant-numeric:tabular-nums}.tl-saldo b.neg{color:var(--verm)}
+/* Cartões: lista da fatura com rolagem e saldo por dia */
+.cc-rolagem{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:.2rem;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--pri) 45%,transparent) transparent}
+.cc-rolagem::-webkit-scrollbar{width:6px}.cc-rolagem::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--pri) 45%,transparent);border-radius:9px}
+.cc-dia{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .6rem;font-size:.74rem;font-weight:700;color:var(--sub);background:var(--card2);border-bottom:1px solid var(--borda)}
+.cc-dia b{color:var(--txt);font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:860px){.cc-rolagem{max-height:360px}}

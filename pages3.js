@@ -450,7 +450,12 @@ function pgCartoes(el) {
         <div class="cc-lista-cab"><button class="icobtn" ${iSel > 0 ? `data-a="fatSel" data-v="${fs[iSel - 1].vence}"` : 'disabled'} title="Fatura anterior">${ic('esq', 16)}</button>
           <span><b>${nomeFat(sel)} ${sel.vence.slice(0, 4)}</b><small>${itens.length} lançamento(s)</small></span>
           <button class="icobtn" ${iSel < fs.length - 1 ? `data-a="fatSel" data-v="${fs[iSel + 1].vence}"` : 'disabled'} title="Próxima fatura">${ic('dir', 16)}</button></div>
-        ${itens.length ? itens.map(linhaTx).join('') : `<p class="sub cc-vazio">Nenhuma compra nesta fatura.</p>`}
+        ${itens.length ? `<div class="cc-rolagem">${(() => {
+          // saldo acumulado da fatura no fim de cada dia
+          const acum = new Map(); let a2 = 0;
+          [...sel.itens].sort((x, y) => x.data.localeCompare(y.data)).forEach(t => { a2 += t.tipo === 'receita' ? -t.valor : +t.valor; acum.set(t.data, cent(a2)); });
+          return porDia(itens, t => t.tipo === 'receita' ? +t.valor : -t.valor).map(([d, ts]) => `<div class="cc-dia"><span>${rotuloDia(d)}</span><span title="Saldo da fatura no fim do dia">Fatura <b>${fmt(acum.get(d) || 0)}</b></span></div>${ts.map(linhaTx).join('')}`).join('');
+        })()}</div>` : `<p class="sub cc-vazio">Nenhuma compra nesta fatura.</p>`}
       </div>
     </section>
     <section class="cc-col">
