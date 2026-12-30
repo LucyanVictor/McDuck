@@ -1369,3 +1369,7 @@ main > .tl, #tx-corpo .tl{max-width:860px}
 #tx-corpo .tl{max-width:980px}
 .bt-wrap{display:flex;flex-direction:column}.bt-wrap>.banco-topo{flex:none}
 .tl-it.txm:not(.aberto) .txm-acts{opacity:0}.tl-it.txm.mexe .txm-acts{opacity:1}
+/* linha do tempo centralizada na página */
+#tx-corpo:has(> .tl) > *{max-width:980px;margin-left:auto;margin-right:auto}
+#tx-corpo:has(> .tl) .tl{max-width:980px}
+.tl-vazio .tl-cab{margin-bottom:0}

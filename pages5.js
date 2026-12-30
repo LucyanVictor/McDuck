@@ -137,7 +137,7 @@ function listaTimeline(lista, valorDe) {
   let corpo = '', marcouHoje = false;
   const desc = S.txOrd.d < 0;
   grupos.forEach(([d, ts, tot]) => {
-    if (!marcouHoje && (desc ? d < h : d > h) && !grupos.some(g => g[0] === h)) { corpo += `<div class="tl-grupo hoje vazio"><span class="tl-ponto"></span><div class="tl-cab"><span>Hoje, ${+h.slice(8)} de ${MESES[+h.slice(5, 7) - 1]}</span><span class="sub">nada lançado</span></div></div>`; marcouHoje = true; }
+    if (!marcouHoje && (desc ? d < h : d > h) && !grupos.some(g => g[0] === h)) { corpo += `<div class="tl-grupo hoje tl-vazio"><span class="tl-ponto"></span><div class="tl-cab"><span>Hoje, ${+h.slice(8)} de ${MESES[+h.slice(5, 7) - 1]}</span><span class="sub">nada lançado</span></div></div>`; marcouHoje = true; }
     if (d === h) marcouHoje = true;
     corpo += grupoTimeline(d, ts.map(t => itemTimeline(t, valorDe(t))).join(''), tot, d > h ? ' · próximos' : '');
   });
