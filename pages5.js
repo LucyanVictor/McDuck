@@ -127,19 +127,20 @@ function itemTimeline(t, v, swipe = true) {
     (t.pago ? `<button class="sw-conf" data-a="swConf" data-id="${t.id}">${ic('check', 18)}<span>${t.conferido ? 'Desfazer' : 'Conferir'}</span></button>` : '');
   return `<div class="txm tl-it ${fut ? 'fut' : ''} ${S.txSel.has(t.id) ? 'sel' : ''}" data-id="${t.id}" data-n="${t.pago ? 2 : 1}"><div class="txm-acts">${acts}</div><div class="txm-row" data-a="editTx" data-id="${t.id}">${corpo}</div></div>`;
 }
-function grupoTimeline(d, itens, tot, extra = '') {
+function grupoTimeline(d, itens, tot, extra = '', sd = null) {
   const h = hoje(), cls = d > h ? 'futuro' : d === h ? 'hoje' : '';
-  return `<div class="tl-grupo ${cls}"><span class="tl-ponto"></span><div class="tl-cab"><span>${rotuloDia(d)}${extra}</span><span class="${tot > 0 ? 'pos' : ''}">${tot ? fmtS(tot) : ''}</span></div>${itens}</div>`;
+  const dir = sd ? `<span class="tl-saldo" title="${sd.rot} no fim do dia">${sd.rot} <b class="${sd.v < 0 ? 'neg' : ''}">${fmt(sd.v)}</b></span>` : `<span class="${tot > 0 ? 'pos' : ''}">${tot ? fmtS(tot) : ''}</span>`;
+  return `<div class="tl-grupo ${cls}"><span class="tl-ponto"></span><div class="tl-cab"><span>${rotuloDia(d)}${extra}</span>${dir}</div>${itens}</div>`;
 }
 // Transações: linha do tempo com a lista filtrada
-function listaTimeline(lista, valorDe) {
+function listaTimeline(lista, valorDe, saldoDia) {
   const h = hoje(), grupos = porDia(lista, valorDe);
   let corpo = '', marcouHoje = false;
   const desc = S.txOrd.d < 0;
   grupos.forEach(([d, ts, tot]) => {
     if (!marcouHoje && (desc ? d < h : d > h) && !grupos.some(g => g[0] === h)) { corpo += `<div class="tl-grupo hoje tl-vazio"><span class="tl-ponto"></span><div class="tl-cab"><span>Hoje, ${+h.slice(8)} de ${MESES[+h.slice(5, 7) - 1]}</span><span class="sub">nada lançado</span></div></div>`; marcouHoje = true; }
     if (d === h) marcouHoje = true;
-    corpo += grupoTimeline(d, ts.map(t => itemTimeline(t, valorDe(t))).join(''), tot, d > h ? ' · próximos' : '');
+    corpo += grupoTimeline(d, ts.map(t => itemTimeline(t, valorDe(t))).join(''), tot, d > h ? ' · próximos' : '', saldoDia ? saldoDia(d) : null);
   });
   return `<div class="tl">${corpo}</div><p class="txm-dica">${ehCelular() ? 'Deslize uma transação para o lado para pagar ou conferir. Toque e segure para selecionar várias.' : 'Clique numa transação para editar. Use a visão Tabela para selecionar várias de uma vez.'}</p>`;
 }

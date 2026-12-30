@@ -123,7 +123,20 @@ function renderTxCorpo() {
   const seta = c => S.txOrd.c === c ? (S.txOrd.d < 0 ? ' ↓' : ' ↑') : '';
   const valorDe = t => t.tipo === 'transferencia' ? (S.f.conta ? sinalTx(t, new Set([S.f.conta])) : filtrando() ? sinalTx(t, ids) : null) : sinalTx(t);
   const agrupa = S.txOrd.c === 'data';
-  if (S.txView === 'linha' && agrupa) { box.innerHTML = h + listaTimeline(lista, valorDe); ligarListaCelular(box); return; }
+  // saldo no fim de cada dia: da conta (ou contas visíveis); num cartão, o saldo acumulado da fatura daquele dia
+  const fimDia = new Map(); { let a2 = soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial); for (const [t] of ordem) { a2 += sinalTx(t, idsS) || 0; fimDia.set(t.data, cent(a2)); } }
+  const datasFim = [...fimDia.keys()].sort();
+  const cartaoF = S.f.conta && S.mC.get(S.f.conta)?.tipo === 'cartao' ? S.mC.get(S.f.conta) : null;
+  const saldoDia = d => {
+    if (cartaoF) {
+      const v = cicloFatura(cartaoF, d).vence;
+      const tot = S.tx.filter(t => t.conta_id === cartaoF.id && t.tipo !== 'transferencia' && t.data <= d && cicloFatura(cartaoF, t.data).vence === v).reduce((s2, t) => s2 + (t.tipo === 'receita' ? -t.valor : +t.valor), 0);
+      return { rot: `Fatura de ${cap(MESES[+v.slice(5, 7) - 1])}`, v: -cent(tot) };
+    }
+    let i = datasFim.length - 1; while (i >= 0 && datasFim[i] > d) i--;
+    return { rot: 'Saldo', v: i >= 0 ? fimDia.get(datasFim[i]) : soma(S.contas.filter(c => idsS.has(c.id)), c => +c.saldo_inicial) };
+  };
+  if (S.txView === 'linha' && agrupa) { box.innerHTML = h + listaTimeline(lista, valorDe, saldoDia); ligarListaCelular(box); return; }
   if (ehCelular()) { box.innerHTML = h + listaTxCelular(lista, valorDe, agrupa); ligarListaCelular(box); return; }
   const linha = t => {
     const c = S.mCat.get(t.categoria_id), isT = t.tipo === 'transferencia', co = S.mC.get(t.conta_id), cd = S.mC.get(t.conta_destino_id), p = S.mP.get(t.pessoa_id);
